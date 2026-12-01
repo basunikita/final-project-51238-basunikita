@@ -107,6 +107,18 @@ select policyname, roles, cmd from pg_policies where tablename = 'photo_reads';
 Those are exactly the migration's two policies. There's no update or delete policy, so no
 one can remove a read to reset their count.
 
+The grants, from the same day:
+
+```sql
+select grantee, privilege_type from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'photo_reads' order by 1,2;
+```
+
+- **`authenticated`:** INSERT and SELECT only.
+- **`anon`:** no rows at all.
+- **`postgres` and `service_role`:** everything, as on the other tables. They're Supabase's
+  own owner and admin roles, and the app uses neither.
+
 **Tested:** `e2e/privacy.spec.ts` signs in two test users in separate browsers and
 checks that neither sees the other's places or items, even with the other's IDs in the
 URL. It passes against the live site with the rest of the e2e tests.
