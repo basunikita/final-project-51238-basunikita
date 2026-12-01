@@ -100,3 +100,33 @@ test("adding to one you have needs the same type, name and state, and no clashin
   assert.equal(addToTarget(stash, 2, draft, 96)?.id, 5);
   assert.equal(addToTarget(stash, 2, draft, 97), null);
 });
+
+const shop = (kind, name, details = {}) =>
+  checkStash(stash, places, { kind, name, details, nameMatch: "words" });
+
+test("in the shop check, typed words only have to start words in the name", () => {
+  assert.deepEqual(shop("notebook", "mnemosyne spiral").matches.map((i) => i.id), [1]);
+  assert.deepEqual(shop("notebook", "MNEMO a5").matches.map((i) => i.id), [1]);
+});
+
+test("in the shop check, type words typed with the name don't have to be in it", () => {
+  assert.deepEqual(
+    shop("notebook", "Mnemosyne A5 spiral notebook").matches.map((i) => i.id),
+    [1],
+  );
+  assert.deepEqual(shop("pen", "pilot g2 gel pen").matches.map((i) => i.id), [5]);
+});
+
+test("in the shop check, a name with no type picked looks across every type", () => {
+  assert.deepEqual(shop(null, "pilot").matches.map((i) => i.id), [5]);
+  assert.deepEqual(shop(null, "a5").matches.map((i) => i.id), [1, 3, 2]);
+  assert.equal(countLine(null, 3, false), "3 like this");
+});
+
+test("with no type and no name, the shop check finds nothing", () => {
+  assert.deepEqual(shop(null, "").matches, []);
+});
+
+test("the add form's line still needs the whole name", () => {
+  assert.deepEqual(q("notebook", "mnemosyne spiral", {}).matches, []);
+});

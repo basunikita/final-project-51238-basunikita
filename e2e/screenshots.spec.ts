@@ -160,6 +160,7 @@ async function afterShots(
   await openCheck();
   await shot(page, "check-empty-type", false);
   await pickTile("Notebook");
+  await check.getByRole("button", { name: "Edit details" }).click();
   await pickChip("Size", "A5");
   await expect(check.getByRole("list", { name: "What you have like this" })).toBeVisible();
   await shot(page, "check-result", false);
@@ -167,6 +168,7 @@ async function afterShots(
 
   await openCheck();
   await pickTile("Highlighter");
+  await check.getByRole("button", { name: "Edit details" }).click();
   await pickChip("Colour", "Purple");
   await expect(check.getByText("Nothing like this yet.")).toBeVisible();
   await shot(page, "check-nothing", false);

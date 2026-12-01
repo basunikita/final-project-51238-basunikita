@@ -20,9 +20,14 @@ export function LikeThisLine({
         <div className="like-this">
           <p className="m-0 min-w-0 wrap-anywhere">{line}</p>
           {addLabel && (
-            <button type="button" className="btn btn-small" disabled={pending} onClick={onAdd}>
-              {addLabel}
-            </button>
+            <>
+              <button type="button" className="btn btn-small" disabled={pending} onClick={onAdd}>
+                {addLabel}
+              </button>
+              <p className="m-0 basis-full text-sm font-bold">
+                That raises its count. Save keeps this one as its own item.
+              </p>
+            </>
           )}
         </div>
       )}

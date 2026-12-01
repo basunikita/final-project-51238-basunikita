@@ -9,13 +9,14 @@ import {
   detailsForKind,
   type Item,
   type Kind,
+  normaliseName,
   type Place,
   STATE_LABELS,
 } from "@/lib/inventory";
 import { PRODUCTS } from "@/lib/products";
 import { guessKind, type Suggestion, suggestionPool } from "@/lib/suggest";
 import { ItemIcon } from "../ui/ItemIcon";
-import { DetailChips } from "./DetailsPicker";
+import { DetailsDisclosure } from "./DetailsPicker";
 import { KindPicker } from "./KindPicker";
 import { NameCombobox } from "./NameCombobox";
 import { CHECK_SLOT_ID } from "./slots";
@@ -121,7 +122,12 @@ function CheckPanel({
   }
 
   const placeNames = new Map(places.map((place) => [place.id, place.name]));
-  const result = kind ? checkStash(items, places, { kind, name, details }) : null;
+  // A name alone is enough to answer: in a shop people type it their own way
+  // and may not pick a type.
+  const asked = kind !== null || normaliseName(name) !== "";
+  const result = asked
+    ? checkStash(items, places, { kind, name, details, nameMatch: "words" })
+    : null;
 
   let status;
   if (places.length === 0) {
@@ -133,7 +139,7 @@ function CheckPanel({
         </button>
       </>
     );
-  } else if (result === null || kind === null) {
+  } else if (result === null) {
     status = <p className="empty">Pick what you&apos;re about to buy.</p>;
   } else if (result.count === 0) {
     status = <p className="empty">Nothing like this yet.</p>;
@@ -167,7 +173,7 @@ function CheckPanel({
           onChange={changeName}
           onPick={pickSuggestion}
           pool={pool}
-          placeholder="Mnemosyne A5 Spiral"
+          placeholder="What you're about to buy"
           autoFocus
         />
       </div>
@@ -180,7 +186,8 @@ function CheckPanel({
           setKindChosen(true);
         }}
       />
-      {kind && <DetailChips kind={kind} details={details} onChange={setDetails} />}
+      {/* Tucked away like the add form's, so the answer stays in view on a phone. */}
+      {kind && <DetailsDisclosure kind={kind} details={details} onChange={setDetails} />}
 
       <div className="check-result">
         <div role="status">{status}</div>

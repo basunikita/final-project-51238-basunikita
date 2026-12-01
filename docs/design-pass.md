@@ -50,4 +50,31 @@ contrast, and how loading, empty and error states look.
 A fresh agent that hadn't seen the project played a newcomer on the live site, with
 one sentence of instructions: "You own a Mnemosyne A5 spiral notebook. Log it in your
 Bookshelf, then pretend you're in a shop about to buy another and find out whether you
-have one."
+have one." It went through at 390 and 1440 px.
+
+Using the suggestion, the task was easy: about six taps to log the notebook and three
+to check for it. It got stuck where a shopper types the name their own way:
+
+1. **The check said no when the answer was yes.** Typing "mnemosyne spiral" or
+   "Mnemosyne A5 spiral notebook" without tapping the suggestion gave "Nothing like this
+   yet." while two were in the Bookshelf, and typing "mnemosyne" alone gave no answer
+   until a type was picked. The check compared whole names only.
+   **Changed:** in the check, each typed word now only has to start a word of the item's
+   name (the same rule as the suggestions), type words like "notebook" or "pen" don't
+   have to be in the name, and a name with no type picked looks across every type. The
+   add form's line still compares whole names, so it doesn't count every Pilot pen while
+   you type a new one.
+2. **The answer was easy to miss on a phone.** "2 like this" sat under about 25 detail
+   chips that looked like fields to fill in first. **Changed:** the check's details are
+   tucked behind "Edit details", like the add form's, so the answer stays in view.
+3. **"Add 1 to that one" next to Save was unclear.** Nothing said what Save would do.
+   **Changed:** the line now says "That raises its count. Save keeps this one as its own
+   item."
+4. **The grey example name looked filled in.** Both Name fields showed "Mnemosyne A5
+   Spiral", the item it was about to log. **Changed:** the form says "Start typing, e.g.
+   Pilot G2" and the check "What you're about to buy".
+5. **The check opened in the top-left corner on a laptop.** Already fixed above (3).
+
+Left for later: the delete confirmation's second Delete button sits right under the
+first, and on a phone "← Back to list" shows with the list just above. Both are from
+v1, and neither stopped the task.

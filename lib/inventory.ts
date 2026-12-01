@@ -204,6 +204,16 @@ export function normaliseName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+export function nameWords(name: string): string[] {
+  return normaliseName(name).split(" ").filter(Boolean);
+}
+
+// Whether every typed word is the start of some word in the name.
+export function startsWords(typed: string[], name: string): boolean {
+  const words = nameWords(name);
+  return typed.every((part) => words.some((word) => word.startsWith(part)));
+}
+
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }

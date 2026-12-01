@@ -98,6 +98,7 @@ test("nothing like this yet", async ({ browser }) => {
   await openCheck(a);
   const dialog = checkDialog(a);
   await dialog.locator("label.kind-option").filter({ hasText: /^Highlighter$/ }).click();
+  await dialog.getByRole("button", { name: "Edit details" }).click();
   for (const [detail, option] of [
     ["Colour", "Purple"],
     ["Tip", "Bullet"],
@@ -123,4 +124,29 @@ test("Escape closes the suggestions first, then the dialog", async ({ browser })
   await a.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(a.getByRole("button", { name: "Do I have this?" })).toBeFocused();
+});
+
+test("the check finds what you have from a name typed your own way", async ({ browser }) => {
+  const a = await signedInPage(browser, "A");
+  const place = `Typed ${Date.now()}`;
+  await addPlace(a, place);
+  await startAddingSuggestion(a, "mnemo", "Mnemosyne A5 Spiral");
+  await a.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(a.locator("[data-item-id]")).toHaveCount(1);
+
+  await openCheck(a);
+  const dialog = checkDialog(a);
+  const name = dialog.getByRole("combobox", { name: "Name" });
+  const thisPlace = dialog.getByRole("button", { name: new RegExp(place) });
+  // No suggestion picked, and a type word that isn't in the item's name.
+  await name.fill("mnemosyne spiral notebook");
+  await expect(thisPlace).toBeVisible();
+
+  // From a fresh check, no type word at all, so no type is picked: it looks
+  // across every type.
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await openCheck(a);
+  await name.fill("mnemosyne a5");
+  await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(thisPlace).toBeVisible();
 });

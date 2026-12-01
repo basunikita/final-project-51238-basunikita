@@ -182,7 +182,7 @@ export function ItemForm({
             onChange={changeName}
             onPick={pickSuggestion}
             pool={pool}
-            placeholder="Mnemosyne A5 Spiral"
+            placeholder="Start typing, e.g. Pilot G2"
             autoFocus
             invalid={nameError !== ""}
             describedBy={`${id}-name-problem`}

@@ -1,4 +1,12 @@
-import { type Details, detailsForKind, type Item, type Kind, normaliseName } from "./inventory.ts";
+import {
+  type Details,
+  detailsForKind,
+  type Item,
+  type Kind,
+  nameWords,
+  normaliseName,
+  startsWords,
+} from "./inventory.ts";
 import type { Product } from "./products.ts";
 
 export type Suggestion = { name: string; kind: Kind; details: Details; own: boolean };
@@ -35,13 +43,10 @@ export function suggestionPool(items: Item[], products: Product[]): Suggestion[]
 
 // Every typed word has to be the start of some word in the name.
 export function matchSuggestions(text: string, pool: Suggestion[]): Suggestion[] {
-  const typed = normaliseName(text).split(" ").filter(Boolean);
+  const typed = nameWords(text);
   if (typed.length === 0) return [];
   return pool
-    .filter((suggestion) => {
-      const words = normaliseName(suggestion.name).split(" ");
-      return typed.every((part) => words.some((word) => word.startsWith(part)));
-    })
+    .filter((suggestion) => startsWords(typed, suggestion.name))
     .slice(0, SUGGESTION_LIMIT);
 }
 
@@ -69,6 +74,10 @@ const TYPE_WORDS: Record<string, Kind> = {
   mildliner: "highlighter",
   textliner: "highlighter",
 };
+
+export function isTypeWord(word: string): boolean {
+  return Object.hasOwn(TYPE_WORDS, word);
+}
 
 // English puts the noun last ("fountain pen friendly notebook"), so the last
 // type word in the name wins.

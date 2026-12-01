@@ -4,14 +4,26 @@ import {
   type ItemState,
   KIND_LABELS,
   type Kind,
+  nameWords,
   normaliseName,
   type Place,
   QUANTITY_MAX,
+  startsWords,
 } from "./inventory.ts";
+import { isTypeWord } from "./suggest.ts";
 
 // "Do I already have this?": one rule shared by the header check and the
-// line in the add form.
-export type CheckQuery = { kind: Kind; name: string; details: Details };
+// line in the add form. The form compares whole names, so its line doesn't
+// go off while a new name is half typed. The shop check takes the name the
+// way people type it ("words"): each word only has to start a word in the
+// item's name, type words like "notebook" are optional, and with no type
+// picked it looks across every type.
+export type CheckQuery = {
+  kind: Kind | null;
+  name: string;
+  details: Details;
+  nameMatch?: "exact" | "words";
+};
 export type PlaceCount = { placeId: number; name: string; count: number };
 export type CheckResult = {
   matches: Item[];
@@ -24,12 +36,19 @@ export type CheckResult = {
 
 // Same type, and either the same name or every detail asked for. A bare name
 // matches only that name; nothing at all matches the whole type.
+function sameName(itemName: string, query: CheckQuery): boolean {
+  if (query.nameMatch !== "words") return normaliseName(itemName) === normaliseName(query.name);
+  const typed = nameWords(query.name);
+  const naming = typed.filter((word) => !isTypeWord(word));
+  return startsWords(naming.length > 0 ? naming : typed, itemName);
+}
+
 function isLike(item: Item, query: CheckQuery): boolean {
-  if (item.kind !== query.kind) return false;
-  const name = normaliseName(query.name);
+  if (query.kind !== null && item.kind !== query.kind) return false;
+  const named = normaliseName(query.name) !== "";
   const wanted = Object.entries(query.details);
-  if (name === "" && wanted.length === 0) return true;
-  if (name !== "" && normaliseName(item.name) === name) return true;
+  if (!named && wanted.length === 0) return query.kind !== null;
+  if (named && sameName(item.name, query)) return true;
   return wanted.length > 0 && wanted.every(([key, value]) => item.details[key] === value);
 }
 
@@ -77,8 +96,8 @@ export function formLine(result: CheckResult): string {
   return `You have ${result.count} like this: ${placesLine(result.places)}.`;
 }
 
-export function countLine(kind: Kind, count: number, broad: boolean): string {
-  if (!broad) return `${count} like this`;
+export function countLine(kind: Kind | null, count: number, broad: boolean): string {
+  if (!broad || kind === null) return `${count} like this`;
   const noun = KIND_LABELS[kind].toLowerCase();
   return `You have ${count} ${noun}${count === 1 ? "" : "s"}`;
 }
