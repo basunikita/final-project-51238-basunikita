@@ -1,7 +1,10 @@
 import { clerk } from "@clerk/testing/playwright";
 import { type Browser, type BrowserContextOptions, expect, type Page } from "@playwright/test";
 
-export function testUserEmail(which: "A" | "B"): string {
+// A and B are the privacy test's two people; C keeps a tidy stash for screenshots.
+export type TestUser = "A" | "B" | "C";
+
+export function testUserEmail(which: TestUser): string {
   const email = process.env[`E2E_USER_${which}_EMAIL`];
   if (!email) throw new Error(`E2E_USER_${which}_EMAIL must be set in .env.local`);
   return email;
@@ -14,7 +17,7 @@ export function escapeRegExp(text: string): string {
 // Each person gets their own browser context, like two different laptops.
 export async function signedInPage(
   browser: Browser,
-  which: "A" | "B",
+  which: TestUser,
   options?: BrowserContextOptions,
 ): Promise<Page> {
   const page = await (await browser.newContext(options)).newPage();
