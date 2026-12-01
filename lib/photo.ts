@@ -49,9 +49,10 @@ export function photoAnswerSchema(): object {
   return {
     type: "object",
     properties: {
+      // Structured output doesn't accept array-size limits, so cleanFinds keeps at most
+      // PHOTO_MAX_FINDS.
       items: {
         type: "array",
-        maxItems: PHOTO_MAX_FINDS,
         items: {
           type: "object",
           properties: {

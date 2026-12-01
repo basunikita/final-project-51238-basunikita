@@ -70,6 +70,23 @@ export async function addItem(page: Page, name: string, how: "click" | "dblclick
   return itemId;
 }
 
+// A small JPEG drawn in the page, for "Add from photo". In Playwright runs
+// the server's fake reader answers by the file name, not the picture.
+export async function jpegBuffer(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 48;
+    const context = canvas.getContext("2d");
+    if (context) {
+      context.fillStyle = "#d8b38a";
+      context.fillRect(0, 0, 64, 48);
+    }
+    return canvas.toDataURL("image/jpeg", 0.8);
+  });
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
+
 export async function expectNothingOf(page: Page, a: { placeId: string; itemId: string; place: string; item: string }) {
   await expect(page.locator(`[data-place-id="${a.placeId}"]`)).toHaveCount(0);
   await expect(page.locator(`[data-item-id="${a.itemId}"]`)).toHaveCount(0);

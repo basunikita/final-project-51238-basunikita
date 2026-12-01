@@ -30,7 +30,9 @@ test("the schema allows only the four types and every detail key with its values
   const s = photoAnswerSchema();
   const f = s.properties.items.items;
   assert.deepEqual(f.properties.kind.enum, [...KINDS]);
-  assert.equal(s.properties.items.maxItems, PHOTO_MAX_FINDS);
+  // Structured output rejects array-size limits; cleanFinds keeps at most PHOTO_MAX_FINDS.
+  assert.equal(JSON.stringify(s).includes("maxItems"), false);
+  assert.equal(PHOTO_MAX_FINDS, 30);
   for (const kind of KINDS) {
     for (const spec of DETAILS[kind]) {
       assert.deepEqual(

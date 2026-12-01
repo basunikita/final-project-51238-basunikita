@@ -24,5 +24,7 @@ export default defineConfig({
         command: `npm run build && npx next start -p ${APP_PORT} -H localhost`,
         url: APP_URL,
         timeout: 180_000,
+        // "Add from photo" answers with fixed finds instead of calling the model.
+        env: { E2E_FAKE_PHOTO_READER: "1" },
       },
 });

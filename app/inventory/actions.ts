@@ -21,6 +21,7 @@ import {
   SAVE_FAILED,
   SESSION_ENDED,
 } from "@/lib/inventory";
+import { checkFindDrafts, type FindDraft } from "@/lib/photo";
 import { createServerSupabase } from "@/lib/supabase-server";
 
 // Every action checks the session itself: the proxy deliberately lets
@@ -148,6 +149,24 @@ export async function addItem(input: ItemInput): Promise<{ ok: true; item: Item 
   if (error?.code === ROW_SECURITY_REFUSED) return changedElsewhere;
   if (error || !data) return fail("addItem", error);
   return { ok: true, item: itemFromRow(data) };
+}
+
+// "Add from photo" saves every ticked find in one insert, so if any row
+// fails, none are saved. The rows are checked again here: the browser could
+// send back anything.
+export async function addItems(
+  placeId: number,
+  drafts: FindDraft[],
+): Promise<{ ok: true; items: Item[] } | Fail> {
+  if (!(await signedIn())) return { ok: false, message: SESSION_ENDED };
+  const checked = checkFindDrafts(placeId, drafts);
+  if (!checked.ok) return checked;
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.from("items").insert(checked.value.map(toRow)).select(ITEM_COLUMNS);
+  if (error?.code === ROW_SECURITY_REFUSED) return changedElsewhere;
+  if (error || !data) return fail("addItems", error);
+  return { ok: true, items: data.map(itemFromRow) };
 }
 
 export async function updateItem(
