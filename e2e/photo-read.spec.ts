@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { jpegBuffer, signedInPage } from "./helpers";
 
 // The photo read, checked at the endpoint. Locally the server's fake reader
-// stands in for the model, with a limit of 3 reads per person, so these
+// stands in for the model, with a limit of 5 reads per person, so these
 // never run against the live site, where they would call the real model.
 test.skip(Boolean(process.env.E2E_BASE_URL), "photo reads call the real model on the live site");
 
@@ -46,9 +46,9 @@ test("signed in, desk.jpg gives the five finds", async ({ browser }) => {
   ]);
 });
 
-test("after 3 reads in test mode the next answers 429 limit", async ({ browser }) => {
+test("after 5 reads in test mode the next answers 429 limit", async ({ browser }) => {
   const page = await signedInPage(browser, "C");
-  for (let read = 0; read < 3; read++) {
+  for (let read = 0; read < 5; read++) {
     expect((await post(page, "nothing.jpg")).status()).toBe(200);
   }
   const response = await post(page, "nothing.jpg");

@@ -303,6 +303,16 @@
     padding: 1px 7px;
     overflow-wrap: anywhere;
   }
+  /* The guessed name, editable, sized like the row's title. Beats .field, which comes later. */
+  .photo-row .photo-name {
+    width: 100%;
+    min-height: 34px;
+    padding: 3px 8px;
+    font: 600 1rem/1.25 var(--font-display);
+  }
+  .photo-row-off .photo-name {
+    opacity: 0.75;
+  }
   .photo-row .stepper-btn {
     min-width: 30px;
     padding-inline: 4px;
@@ -677,6 +687,16 @@
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+  /* On a phone the name gets the row's width, and How many moves to its own line. */
+  .photo-row {
+    flex-wrap: wrap;
+  }
+  .photo-row > .min-w-0 {
+    flex-basis: calc(100% - 80px);
+  }
+  .photo-qty {
+    margin-left: auto;
   }
 }
 

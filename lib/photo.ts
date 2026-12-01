@@ -28,7 +28,7 @@ export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
 export const PHOTO_LONG_EDGE = 2000;
 // In Playwright runs the model is replaced by fakeFinds, and reads are
 // counted in the server's memory against this lower limit.
-export const FAKE_DAILY_LIMIT = 3;
+export const FAKE_DAILY_LIMIT = 5;
 
 export type Find = { kind: Kind; name: string; details: Details; quantity: number; sure: boolean };
 export type FindDraft = { kind: Kind; name: string; details: Details; quantity: number };

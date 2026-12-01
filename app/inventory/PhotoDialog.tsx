@@ -3,7 +3,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { iconColour } from "@/lib/icon-colours";
 import {
+  checkItemName,
   detailSummary,
+  ITEM_NAME_MAX,
   type Item,
   KIND_LABELS,
   type Place,
@@ -28,7 +30,8 @@ import { QuantityStepper } from "./QuantityStepper";
 // "Add from photo": the photo is shrunk here, read by /api/photo-read, and
 // what it found is listed to check. Nothing is saved until Add.
 
-type Row = { find: Find; ticked: boolean; quantity: string };
+// The name starts as the model's guess and can be corrected before adding.
+type Row = { find: Find; ticked: boolean; quantity: string; name: string };
 type Step =
   | { name: "reading" }
   | { name: "found"; rows: Row[] }
@@ -52,6 +55,7 @@ function rowsFor(finds: Find[], items: Item[], placeId: number): Row[] {
     find,
     ticked: find.sure && likeOneHere(find, items, placeId) === null,
     quantity: String(find.quantity),
+    name: find.name,
   }));
 }
 
@@ -177,25 +181,27 @@ export function PhotoButton({
     const before = destination;
     setDestination(next);
     changeRows((current) =>
-      current.map((row) =>
-        likeOneHere(row.find, items, next) && !likeOneHere(row.find, items, before) ? { ...row, ticked: false } : row,
-      ),
+      current.map((row) => {
+        const named = { kind: row.find.kind, name: row.name };
+        return likeOneHere(named, items, next) && !likeOneHere(named, items, before) ? { ...row, ticked: false } : row;
+      }),
     );
   }
 
   const rows = step?.name === "found" ? step.rows : [];
   const ticked = rows.filter((row) => row.ticked);
   const badCount = ticked.some((row) => !validQuantity(row.quantity));
+  const nameProblem = ticked.map((row) => checkItemName(row.name)).find((checked) => !checked.ok);
   const destinationName = places.find((place) => place.id === destination)?.name ?? "";
 
   async function add() {
-    if (saving.current || ticked.length === 0 || badCount) return;
+    if (saving.current || ticked.length === 0 || badCount || nameProblem) return;
     saving.current = true;
     setIsSaving(true);
     setSaveProblem("");
     const drafts: FindDraft[] = ticked.map((row) => ({
       kind: row.find.kind,
-      name: row.find.name,
+      name: row.name.trim(),
       details: row.find.details,
       quantity: Number(row.quantity),
     }));
@@ -270,9 +276,12 @@ export function PhotoButton({
         </div>
         <ul className="m-0 grid list-none gap-2 p-0" aria-label="What's in your photo">
           {rows.map((row, index) => {
-            const like = likeOneHere(row.find, items, destination);
+            const like = likeOneHere({ kind: row.find.kind, name: row.name }, items, destination);
             const summary = detailSummary(row.find.kind, row.find.details);
             const rowId = `${id}-row-${index}`;
+            // Once renamed, the person has said what it is.
+            const unsure = !row.find.sure && row.name === row.find.name;
+            const nameInvalid = !checkItemName(row.name).ok;
             return (
               <li key={rowId} className={row.ticked ? "photo-row" : "photo-row photo-row-off"}>
                 <input
@@ -292,32 +301,47 @@ export function PhotoButton({
                   colour={iconColour(row.find.kind, row.find.details)}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="check-row-name">{row.find.name}</span>
+                  {/* Labelled by the model's guess, so the label holds still while typing. */}
+                  <input
+                    className="field photo-name"
+                    aria-label={`Name of ${row.find.name}`}
+                    value={row.name}
+                    maxLength={ITEM_NAME_MAX}
+                    autoComplete="off"
+                    aria-invalid={nameInvalid ? true : undefined}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      changeRows((current) => current.map((r, i) => (i === index ? { ...r, name: next } : r)));
+                    }}
+                  />
                   <span className="check-row-meta">
                     {KIND_LABELS[row.find.kind]}
                     {summary === "None yet" ? "" : ` · ${summary}`}
                   </span>
-                  {(!row.find.sure || like) && (
+                  {(unsure || like) && (
                     <span className="mt-1 flex flex-wrap gap-1">
-                      {!row.find.sure && <span className="photo-badge">Not sure which</span>}
+                      {unsure && <span className="photo-badge">Not sure which</span>}
                       {like && <span className="photo-badge">Like one here: {like.name}</span>}
                     </span>
                   )}
                 </span>
-                <QuantityStepper
-                  id={`${rowId}-qty`}
-                  value={row.quantity}
-                  onChange={(next) =>
-                    changeRows((current) => current.map((r, i) => (i === index ? { ...r, quantity: next } : r)))
-                  }
-                  invalid={!validQuantity(row.quantity)}
-                  itemName={row.find.name}
-                />
+                <span className="photo-qty">
+                  <QuantityStepper
+                    id={`${rowId}-qty`}
+                    value={row.quantity}
+                    onChange={(next) =>
+                      changeRows((current) => current.map((r, i) => (i === index ? { ...r, quantity: next } : r)))
+                    }
+                    invalid={!validQuantity(row.quantity)}
+                    itemName={row.find.name}
+                  />
+                </span>
               </li>
             );
           })}
         </ul>
         <div className="photo-foot">
+          {nameProblem && !nameProblem.ok && <p className="error m-0">{nameProblem.message}</p>}
           {badCount && <p className="error m-0">{QUANTITY_PROBLEM}</p>}
           <Problem message={saveProblem} />
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -340,7 +364,7 @@ export function PhotoButton({
           <button
             type="button"
             className="btn btn-primary w-full"
-            disabled={ticked.length === 0 || badCount || isSaving}
+            disabled={ticked.length === 0 || badCount || Boolean(nameProblem) || isSaving}
             onClick={add}
           >
             {isSaving ? "Adding…" : ticked.length === 0 ? "Tick something to add" : `Add ${ticked.length} to ${destinationName}`}

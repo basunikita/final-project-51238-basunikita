@@ -33,7 +33,8 @@ stationery, check what the app found, and it all lands in a place in one go.
 ## Non-goals
 
 - Measuring accuracy, or evals.
-- Changing an item's name, type or details in the list. You fix those afterwards with Edit, as now.
+- Changing an item's type or details in the list. You fix those afterwards with Edit, as now.
+  (Names became editable in the list later on December 1, at Nikita's request.)
 - Numbered dots on the photo (mockup B).
 - Saving without a check (mockup C).
 - Keeping photos.

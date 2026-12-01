@@ -2,8 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { addItem, addPlace, jpegBuffer, placeTab, signedInPage } from "./helpers";
 
 // "Add from photo", locally only: the server's fake reader answers by file
-// name ("desk.jpg" gives five finds) and allows 3 reads per person per run.
-// A and B each use at most 3 here; Task 2's endpoint test uses one of B's.
+// name ("desk.jpg" gives five finds) and allows 5 reads per person per run.
+// A uses 4 here and B 2; the endpoint test uses one of B's.
 test.skip(Boolean(process.env.E2E_BASE_URL), "photo reads call the real model on the live site");
 
 const PHONE = { viewport: { width: 390, height: 844 } };
@@ -98,6 +98,34 @@ test("on a phone the footer is in view, and double-pressing Add saves once", asy
   await expect(page.locator("[data-item-id]", { hasText: "Blackwing 602" })).toHaveCount(1);
 });
 
+test("a guessed name can be corrected before adding", async ({ browser }) => {
+  const page = await signedInPage(browser, "A");
+  const place = placeName("Photo tray");
+  await addPlace(page, place);
+  await pickPhoto(page, "Add from photo", "desk.jpg");
+
+  const found = dialog(page);
+  await expect(found.getByText("Found 5 things")).toBeVisible();
+  const bluePen = found.getByLabel("Name of Blue pen");
+  await expect(bluePen).toHaveValue("Blue pen");
+  await bluePen.fill("Clear glitter pen");
+  await expect(found.locator("li", { has: bluePen }).getByText("Not sure which")).toHaveCount(0);
+  await found.getByRole("checkbox", { name: "Add Blue pen" }).check();
+
+  const pilot = found.getByLabel("Name of Pilot G2 0.7 Black");
+  await pilot.fill("");
+  await expect(found.getByText("Give the item a name.")).toBeVisible();
+  await expect(found.getByRole("button", { name: `Add 5 to ${place}` })).toBeDisabled();
+  await pilot.fill("Pilot G2");
+  await found.getByRole("button", { name: `Add 5 to ${place}` }).click();
+
+  await expect(found).toBeHidden();
+  const list = page.getByRole("region", { name: `Items in ${place}` });
+  await expect(list.locator("[data-item-id]", { hasText: "Clear glitter pen" })).toHaveCount(1);
+  await expect(list.locator("[data-item-id]", { hasText: "Pilot G2" })).toHaveCount(1);
+  await expect(list.locator("[data-item-id]", { hasText: "Blue pen" })).toHaveCount(0);
+});
+
 test("nothing found", async ({ browser }) => {
   const page = await signedInPage(browser, "B");
   await addPlace(page, placeName("Photo empty"));
@@ -135,7 +163,7 @@ test("the limit says so", async ({ browser }) => {
   const limit = dialog(page).getByText("That's 50 photos today. You can add more tomorrow.");
   const another = dialog(page).getByRole("button", { name: "Try another photo" });
   // The endpoint test may already have used C's reads in this run.
-  for (let read = 0; read < 3; read++) {
+  for (let read = 0; read < 5; read++) {
     await expect(limit.or(another)).toBeVisible();
     if (await limit.isVisible()) break;
     await pickPhoto(page, "Try another photo", "nothing.jpg");

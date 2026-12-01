@@ -21,7 +21,7 @@ The core task: create the places your stationery lives, log which items are wher
    - As you type the name, known products and your own items are suggested. Picking one fills in the type and details.
    - **Details** (size and ruling for a notebook, tip and ink colour for a pen, and so on) are optional, tucked behind Edit.
    - Adding an item files it into the tab you're on.
-   - **Add from photo:** take or pick a photo, and Claude lists the stationery in it. You untick wrong guesses, set How many and pick the place, then add them all at once. Nothing is saved until you press Add.
+   - **Add from photo:** take or pick a photo, and Claude lists the stationery in it. You untick wrong guesses, correct any name, set How many and pick the place, then add them all at once. Nothing is saved until you press Add.
 3. **Browse.**
    - Places are tabs with item counts.
    - Each tab lists its items, and hovering over or picking one shows it large in the inspect panel, like a video-game inventory, with its details.

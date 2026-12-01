@@ -38,8 +38,9 @@ My notes from Isha's test, as I wrote them, and what v2 does about each.
 first, to match what the camera sees, so it came after the rest of v2.
 - **Add from photo** sits next to Add item in each place. Take or pick a photo, and Claude
   reads it, with the four types, their details and the 50 known products to choose from.
-- **What it found is a checklist, not saved yet.** You untick wrong guesses, set How many
-  and pick the place, then **Add 4 to Bookshelf** saves them all at once.
+- **What it found is a checklist, not saved yet.** You untick wrong guesses, correct a
+  name ("Purple pen" to "Clear glitter pen"), set How many and pick the place. Then
+  **Add 4 to Bookshelf** saves them all at once.
 - **Guesses it isn't sure of start unticked,** marked "Not sure which". So do finds that
   look like something already in that place ("Like one here: Mnemosyne A5 Spiral"),
   because a photo of a shelf mostly shows things you've logged.
