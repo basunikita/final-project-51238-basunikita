@@ -22,6 +22,7 @@ import {
   SESSION_ENDED,
 } from "@/lib/inventory";
 import { checkFindDrafts, type FindDraft } from "@/lib/photo";
+import { checkPlaceLook } from "@/lib/places";
 import { createServerSupabase } from "@/lib/supabase-server";
 
 // Every action checks the session itself: the proxy deliberately lets
@@ -101,6 +102,24 @@ export async function renamePlace(
     return { ok: false, message: duplicatePlaceMessage(checked.value) };
   }
   if (error || !data) return fail("renamePlace", error);
+  return { ok: true, place: placeFromRow(data) };
+}
+
+// Change look: the place's own drawing and colour, only from the fixed lists.
+export async function changePlaceLook(id: number, look: unknown): Promise<{ ok: true; place: Place } | Fail> {
+  if (!(await signedIn())) return { ok: false, message: SESSION_ENDED };
+  if (!isId(id)) return { ok: false, message: SAVE_FAILED };
+  const checked = checkPlaceLook(look);
+  if (!checked.ok) return checked;
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("places")
+    .update({ art: checked.value.art, colour: checked.value.colour })
+    .eq("id", id)
+    .select(PLACE_COLUMNS)
+    .single();
+  if (error || !data) return fail("changePlaceLook", error);
   return { ok: true, place: placeFromRow(data) };
 }
 

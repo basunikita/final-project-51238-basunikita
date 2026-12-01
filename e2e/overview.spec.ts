@@ -50,6 +50,45 @@ test("adding a place from the overview opens it", async ({ browser }) => {
   await expect(page.getByRole("region", { name: `Items in ${place}` })).toBeVisible();
 });
 
+test("Change look sets a place's drawing and colour, and they stick", async ({ browser }) => {
+  const page = await signedInPage(browser, "A");
+  const place = placeName("Look shelf");
+  await addPlace(page, place);
+  const band = page.locator(".place-band");
+  await expect(band).toHaveAttribute("data-art", "shelf");
+  await expect(band).toHaveAttribute("data-colour", "mint");
+
+  await page.getByRole("button", { name: `Options for ${place}` }).click();
+  await page.getByRole("button", { name: "Change look" }).click();
+  await page.getByRole("group", { name: "Drawing" }).getByRole("button", { name: "Backpack", exact: true }).click();
+  await page.getByRole("group", { name: "Colour" }).getByRole("button", { name: "Blue", exact: true }).click();
+  // The band shows the look while you choose.
+  await expect(band).toHaveAttribute("data-art", "backpack");
+  await expect(band).toHaveAttribute("data-colour", "sky");
+  await page.getByRole("button", { name: "Save look" }).click();
+  await expect(page.getByRole("group", { name: "Colour" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(band).toHaveAttribute("data-art", "backpack");
+  await expect(band).toHaveAttribute("data-colour", "sky");
+  await page.getByRole("button", { name: "All places" }).click();
+  await expect(placeTab(page, place)).toHaveAttribute("data-colour", "sky");
+});
+
+test("Cancel in Change look puts the look back", async ({ browser }) => {
+  const page = await signedInPage(browser, "A");
+  const place = placeName("Look desk");
+  await addPlace(page, place);
+  const band = page.locator(".place-band");
+  await page.getByRole("button", { name: `Options for ${place}` }).click();
+  await page.getByRole("button", { name: "Change look" }).click();
+  await page.getByRole("group", { name: "Drawing" }).getByRole("button", { name: "Pouch", exact: true }).click();
+  await expect(band).toHaveAttribute("data-art", "pouch");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(band).toHaveAttribute("data-art", "desk");
+  await expect(band).toHaveAttribute("data-colour", "butter");
+});
+
 test("on a phone nothing on the overview scrolls sideways", async ({ browser }) => {
   const page = await signedInPage(browser, "A", { viewport: { width: 390, height: 844 } });
   await page.goto("/inventory");

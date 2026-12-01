@@ -3,7 +3,15 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { iconColour } from "@/lib/icon-colours";
 import { deletePlaceBlockedMessage, type Fail, type Item, type Place, SAVE_FAILED } from "@/lib/inventory";
-import { guessPlaceType, PLACE_COLOURS } from "@/lib/places";
+import {
+  PLACE_COLOUR_LABELS,
+  PLACE_COLOUR_NAMES,
+  PLACE_COLOURS,
+  PLACE_TYPE_LABELS,
+  PLACE_TYPES,
+  type PlaceLook,
+  placeLook,
+} from "@/lib/places";
 import { ItemIcon } from "../ui/ItemIcon";
 import { PlaceArt } from "../ui/PlaceArt";
 import { PlaceNameForm } from "./PlaceNameForm";
@@ -91,7 +99,7 @@ export function PlaceTabs({
           {places.map((place, index) => {
             const selected = !overview && place.id === selectedId;
             const count = counts.get(place.id) ?? 0;
-            const type = guessPlaceType(place.name);
+            const look = placeLook(place);
             const inside = overview ? items.filter((item) => item.placeId === place.id) : [];
             return (
               <button
@@ -109,13 +117,14 @@ export function PlaceTabs({
                 data-place-id={place.id}
                 className={overview ? "place-field" : `tab ${selected ? "tab-on" : ""}`}
                 // The open place's tab matches its band below.
-                style={overview || selected ? { background: PLACE_COLOURS[type] } : undefined}
+                style={overview || selected ? { background: PLACE_COLOURS[look.colour] } : undefined}
+                data-colour={look.colour}
                 onClick={() => onSelect(place.id)}
                 onKeyDown={(event) => moveWithKeys(event, index)}
               >
                 {overview ? (
                   <>
-                    <PlaceArt type={type} className="place-field-art" />
+                    <PlaceArt type={look.art} className="place-field-art" />
                     <span className="min-w-0">
                       <span className="place-field-name">{place.name}</span>
                       <span className="place-field-count">
@@ -180,15 +189,35 @@ export function PlaceHeader({
   count,
   onAllPlaces,
   onRename,
+  onChangeLook,
   onDelete,
 }: {
   place: Place;
   count: number;
   onAllPlaces: () => void;
   onRename: (name: string) => Promise<{ ok: true } | Fail>;
+  onChangeLook: (look: PlaceLook) => Promise<{ ok: true } | Fail>;
   onDelete: () => Promise<{ ok: true } | Fail>;
 }) {
-  const type = guessPlaceType(place.name);
+  // While Change look is open, the band shows the look being chosen.
+  const [draft, setDraft] = useState<PlaceLook | null>(null);
+  const [savingLook, setSavingLook] = useState(false);
+  const look = draft ?? placeLook(place);
+
+  async function saveLook() {
+    if (!draft || savingLook) return;
+    setSavingLook(true);
+    setError("");
+    try {
+      const result = await onChangeLook(draft);
+      if (result.ok) setDraft(null);
+      else setError(result.message);
+    } catch {
+      setError(SAVE_FAILED);
+    } finally {
+      setSavingLook(false);
+    }
+  }
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -217,8 +246,13 @@ export function PlaceHeader({
 
   return (
     <div className="mb-3">
-      <div className="place-band" style={{ background: PLACE_COLOURS[type] }}>
-        <PlaceArt type={type} className="place-band-art" />
+      <div
+        className="place-band"
+        style={{ background: PLACE_COLOURS[look.colour] }}
+        data-art={look.art}
+        data-colour={look.colour}
+      >
+        <PlaceArt type={look.art} className="place-band-art" />
         <div className="min-w-0 flex-1">
           <button type="button" className="link-button" onClick={onAllPlaces}>
             <span aria-hidden="true">← </span>All places
@@ -256,6 +290,19 @@ export function PlaceHeader({
             onClick={() => {
               setOptionsOpen(false);
               setRenaming(false);
+              setConfirming(false);
+              setError("");
+              setDraft(placeLook(place));
+            }}
+          >
+            Change look
+          </button>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => {
+              setOptionsOpen(false);
+              setRenaming(false);
               if (count > 0) {
                 setError(deletePlaceBlockedMessage(place.name, count));
               } else {
@@ -266,6 +313,56 @@ export function PlaceHeader({
           >
             Delete place
           </button>
+        </div>
+      )}
+      {draft && (
+        <div className="look-panel">
+          <div role="group" aria-labelledby={`look-art-${place.id}`}>
+            <p id={`look-art-${place.id}`} className="field-label">
+              Drawing
+            </p>
+            <div className="look-options">
+              {PLACE_TYPES.map((art) => (
+                <button
+                  key={art}
+                  type="button"
+                  className="look-option"
+                  aria-pressed={draft.art === art}
+                  onClick={() => setDraft({ ...draft, art })}
+                >
+                  <PlaceArt type={art} className="size-10" />
+                  {PLACE_TYPE_LABELS[art]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-labelledby={`look-colour-${place.id}`}>
+            <p id={`look-colour-${place.id}`} className="field-label">
+              Colour
+            </p>
+            <div className="look-options">
+              {PLACE_COLOUR_NAMES.map((colour) => (
+                <button
+                  key={colour}
+                  type="button"
+                  className="look-option"
+                  aria-pressed={draft.colour === colour}
+                  onClick={() => setDraft({ ...draft, colour })}
+                >
+                  <span className="look-swatch" style={{ background: PLACE_COLOURS[colour] }} aria-hidden="true" />
+                  {PLACE_COLOUR_LABELS[colour]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn btn-primary" disabled={savingLook} onClick={saveLook}>
+              {savingLook ? "Saving…" : "Save look"}
+            </button>
+            <button type="button" className="btn" onClick={() => setDraft(null)}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
       {renaming && (

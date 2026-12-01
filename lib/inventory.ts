@@ -171,7 +171,9 @@ export const DETAILS: Record<Kind, DetailSpec[]> = {
   ],
 };
 
-export type Place = { id: number; name: string; createdAt: string };
+// art and colour are the look chosen with Change look, or null to guess it
+// from the name (placeLook in lib/places.ts checks them).
+export type Place = { id: number; name: string; createdAt: string; art: string | null; colour: string | null };
 export type Item = {
   id: number;
   placeId: number;
@@ -385,10 +387,10 @@ export function failureMessage(code: string | undefined): string {
   return code !== undefined && SESSION_ERROR_CODES.includes(code) ? SESSION_ENDED : SAVE_FAILED;
 }
 
-export const PLACE_COLUMNS = "id,name,created_at";
+export const PLACE_COLUMNS = "id,name,created_at,art,colour";
 export const ITEM_COLUMNS = "id,place_id,name,kind,state,details,quantity,created_at";
 
-type PlaceRow = { id: number; name: string; created_at: string };
+type PlaceRow = { id: number; name: string; created_at: string; art?: string | null; colour?: string | null };
 type ItemRow = {
   id: number;
   place_id: number;
@@ -401,7 +403,7 @@ type ItemRow = {
 };
 
 export function placeFromRow(row: PlaceRow): Place {
-  return { id: row.id, name: row.name, createdAt: row.created_at };
+  return { id: row.id, name: row.name, createdAt: row.created_at, art: row.art ?? null, colour: row.colour ?? null };
 }
 
 export function itemFromRow(row: ItemRow): Item {

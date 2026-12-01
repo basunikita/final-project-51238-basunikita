@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Fail, type Item, type ItemInput, itemCounts, type Place } from "@/lib/inventory";
+import type { PlaceLook } from "@/lib/places";
 import {
   addItem,
   addPlace,
   addToItem,
+  changePlaceLook,
   deleteItem,
   deletePlace,
   renamePlace,
@@ -128,6 +130,15 @@ export default function InventoryScreen({
       setItemId(firstItemIn(items, id));
       setEditor(null);
     });
+  }
+
+  async function onChangePlaceLook(look: PlaceLook): Promise<{ ok: true } | Fail> {
+    if (!place) return { ok: true };
+    const result = await changePlaceLook(place.id, look);
+    if (!result.ok) return result;
+    setPlaces((current) => current.map((candidate) => (candidate.id === result.place.id ? result.place : candidate)));
+    announce(`Changed how ${result.place.name} looks.`);
+    return { ok: true };
   }
 
   // Back to every place, with the one just left keeping the keyboard's focus.
@@ -335,6 +346,7 @@ export default function InventoryScreen({
               count={placeItems.length}
               onAllPlaces={showAllPlaces}
               onRename={onRenamePlace}
+              onChangeLook={onChangePlaceLook}
               onDelete={onDeletePlace}
             />
             <div className="split">
