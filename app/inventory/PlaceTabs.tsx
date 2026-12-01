@@ -108,7 +108,8 @@ export function PlaceTabs({
                 tabIndex={place.id === focusable ? 0 : -1}
                 data-place-id={place.id}
                 className={overview ? "place-field" : `tab ${selected ? "tab-on" : ""}`}
-                style={overview ? { background: PLACE_COLOURS[type] } : undefined}
+                // The open place's tab matches its band below.
+                style={overview || selected ? { background: PLACE_COLOURS[type] } : undefined}
                 onClick={() => onSelect(place.id)}
                 onKeyDown={(event) => moveWithKeys(event, index)}
               >

@@ -116,6 +116,29 @@ on the bookshelf. v1 couldn't answer that, because it had no details to match on
   another device, now says "This changed somewhere else. Reload to see the latest.",
   with a Reload button, instead of "Couldn't save. Try again." forever.
 
+## Every place at once, added on the day of the fair
+
+Feedback on v2 asked for three things: fewer outlines, so it feels less like a box in a
+box; visuals that show the containers; and a bird's-eye view of everything, with the
+backpack in one quadrant and the desk in another. I tried three directions as mockups
+(a map of the room, quadrants of colour, and containers that open) and chose quadrants of
+colour.
+
+- **The main screen shows every place as a field of colour,** two per row. Each has its
+  container drawn, how many items it holds, and the first few of them. The container is
+  guessed from the place's name: "Work backpack" is a backpack and "Pencil case" a pouch.
+- **Picking one opens it.** A band in the place's colour carries its drawing, its name
+  and "All places". The other places sit in a strip along the top, so switching is still
+  one tap.
+- **The list and the item panel lost their ink outlines.** Paper, a soft shadow and the
+  colour band now do that work.
+
+| Every place (laptop) | Every place (phone) |
+|---|---|
+| ![the overview on a laptop](screenshots/after/overview-1440.png) | ![the overview on a phone](screenshots/after/overview-390.png) |
+
+Choosing a place's container yourself, and the zoom between the two screens, come later.
+
 ## The design pass
 
 The full notes are in [design-pass.md](design-pass.md). The handout asked for every page

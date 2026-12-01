@@ -23,8 +23,9 @@ The core task: create the places your stationery lives, log which items are wher
    - Adding an item files it into the tab you're on.
    - **Add from photo:** take or pick a photo, and Claude lists the stationery in it. You untick wrong guesses, correct any name, set How many and pick the place, then add them all at once. Nothing is saved until you press Add.
 3. **Browse.**
-   - Places are tabs with item counts.
-   - Each tab lists its items, and hovering over or picking one shows it large in the inspect panel, like a video-game inventory, with its details.
+   - The main screen shows every place at once, as a field of colour with its container drawn (a backpack, a desk, a shelf, a pouch or a box, guessed from the place's name), its count and the first few items in it.
+   - Picking a place opens it. Inside, the other places sit in a strip along the top, one tap away, and "All places" goes back.
+   - Each place lists its items, and hovering over or picking one shows it large in the inspect panel, like a video-game inventory, with its details.
    - Unused items wear a NEW badge and say how long they've been waiting.
 4. **Check before you buy.**
    - **Do I have this?**, in the header, takes a name, type or details, and tells you how many you have and where, such as "2 like this, 2 in Bookshelf".
