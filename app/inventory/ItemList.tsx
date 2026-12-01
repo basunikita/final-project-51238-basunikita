@@ -1,5 +1,6 @@
 "use client";
 
+import { iconColour } from "@/lib/icon-colours";
 import { type Item, KIND_LABELS } from "@/lib/inventory";
 import { ItemIcon } from "../ui/ItemIcon";
 
@@ -64,9 +65,21 @@ export function ItemList({
                     onFocus={() => onPick(item.id, "focus")}
                     onClick={(event) => onPick(item.id, event.detail === 0 ? "key" : "click")}
                   >
-                    <ItemIcon kind={item.kind} className="size-8" decorative />
+                    <ItemIcon
+                      kind={item.kind}
+                      className="size-8"
+                      decorative
+                      colour={iconColour(item.kind, item.details)}
+                    />
                     <span className="li-name">
                       {item.name}
+                      {item.quantity > 1 && (
+                        <span className="li-qty">
+                          {" "}
+                          <span aria-hidden="true">×{item.quantity}</span>
+                          <span className="sr-only">, {item.quantity} of them</span>
+                        </span>
+                      )}
                       <span className="li-kind">{KIND_LABELS[item.kind]}</span>
                     </span>
                     {item.state === "unused" && <span className="badge-new">NEW</span>}

@@ -3,19 +3,16 @@
 import { auth } from "@clerk/nextjs/server";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import {
-  checkItemName,
+  checkItemInput,
   checkPlaceName,
   deletePlaceBlockedMessage,
   duplicatePlaceMessage,
   type Fail,
   failureMessage,
-  isItemState,
-  isKind,
   type Item,
   ITEM_COLUMNS,
+  type ItemInput,
   itemFromRow,
-  type ItemState,
-  type Kind,
   type Place,
   PLACE_COLUMNS,
   placeFromRow,
@@ -27,8 +24,6 @@ import { createServerSupabase } from "@/lib/supabase-server";
 // Every action checks the session itself: the proxy deliberately lets
 // server actions through so they can answer "Your session ended" here.
 // No query filters by user_id; row-level security does that.
-
-export type ItemInput = { placeId: number; name: string; kind: Kind; state: ItemState };
 
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
@@ -120,23 +115,15 @@ export async function deletePlace(id: number): Promise<{ ok: true } | Fail> {
   return { ok: true };
 }
 
-function checkItemInput(input: ItemInput): { ok: true; value: ItemInput } | Fail {
-  if (typeof input !== "object" || input === null || typeof input.name !== "string") {
-    return { ok: false, message: SAVE_FAILED };
-  }
-  const name = checkItemName(input.name);
-  if (!name.ok) return name;
-  if (!isKind(input.kind) || !isItemState(input.state) || !isId(input.placeId)) {
-    return { ok: false, message: SAVE_FAILED };
-  }
-  return {
-    ok: true,
-    value: { placeId: input.placeId, name: name.value, kind: input.kind, state: input.state },
-  };
-}
-
 function toRow(input: ItemInput) {
-  return { place_id: input.placeId, name: input.name, kind: input.kind, state: input.state };
+  return {
+    place_id: input.placeId,
+    name: input.name,
+    kind: input.kind,
+    state: input.state,
+    details: input.details,
+    quantity: input.quantity,
+  };
 }
 
 export async function addItem(input: ItemInput): Promise<{ ok: true; item: Item } | Fail> {

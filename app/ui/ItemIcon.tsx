@@ -72,11 +72,14 @@ export function ItemIcon({
   className = "size-12",
   title,
   decorative = false,
+  colour = null,
 }: {
   kind: Kind;
   className?: string;
   title?: string;
   decorative?: boolean;
+  // A pen's ink or a highlighter's colour, in place of the type's own colour.
+  colour?: string | null;
 }) {
   const Drawing = DRAWINGS[kind];
   const label = title ?? KIND_LABELS[kind];
@@ -86,7 +89,7 @@ export function ItemIcon({
       className={`block shrink-0 ${className}`}
       {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
     >
-      <Drawing color={KIND_COLORS[kind]} />
+      <Drawing color={colour ?? KIND_COLORS[kind]} />
     </svg>
   );
 }

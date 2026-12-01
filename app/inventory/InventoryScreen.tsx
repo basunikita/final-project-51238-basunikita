@@ -1,16 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type Fail, type Item, itemCounts, type Place } from "@/lib/inventory";
-import {
-  addItem,
-  addPlace,
-  deleteItem,
-  deletePlace,
-  type ItemInput,
-  renamePlace,
-  updateItem,
-} from "./actions";
+import { type Fail, type Item, type ItemInput, itemCounts, type Place } from "@/lib/inventory";
+import { addItem, addPlace, deleteItem, deletePlace, renamePlace, updateItem } from "./actions";
 import { DETAIL_HEADING_ID, InspectPanel } from "./InspectPanel";
 import { ItemForm } from "./ItemForm";
 import { ADD_ITEM_BUTTON_ID, ItemList, type PickHow } from "./ItemList";
@@ -260,6 +252,7 @@ export default function InventoryScreen({
                   placeId={place.id}
                   placeName={place.name}
                   places={places}
+                  items={items}
                   onSave={onSaveItem}
                   onCancel={() => {
                     setEditor(null);

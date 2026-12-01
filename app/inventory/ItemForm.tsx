@@ -1,23 +1,29 @@
 "use client";
 
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useId, useMemo, useRef, useState } from "react";
 import {
   checkItemName,
+  checkQuantity,
+  type Details,
+  detailsForKind,
   type Fail,
   type Item,
+  type ItemInput,
   type ItemState,
-  KIND_LABELS,
-  KINDS,
   type Kind,
   type Place,
   SAVE_FAILED,
   STATE_LABELS,
   STATES,
 } from "@/lib/inventory";
-import { ItemIcon } from "../ui/ItemIcon";
-import type { ItemInput } from "./actions";
+import { PRODUCTS } from "@/lib/products";
+import { guessKind, type Suggestion, suggestionPool } from "@/lib/suggest";
+import { DetailsDisclosure } from "./DetailsPicker";
 import { DETAIL_HEADING_ID } from "./InspectPanel";
+import { KindPicker } from "./KindPicker";
+import { NameCombobox } from "./NameCombobox";
 import { Problem } from "./Problem";
+import { QuantityStepper } from "./QuantityStepper";
 
 // Adding and editing share one form. Adding files the item into the selected
 // tab's place; editing can also move it to another place.
@@ -26,6 +32,7 @@ export function ItemForm({
   placeId,
   placeName,
   places,
+  items,
   onSave,
   onCancel,
 }: {
@@ -33,33 +40,67 @@ export function ItemForm({
   placeId: number;
   placeName: string;
   places: Place[];
+  items: Item[];
   onSave: (input: ItemInput) => Promise<{ ok: true } | Fail>;
   onCancel: () => void;
 }) {
   const id = useId();
+  const pool = useMemo(() => suggestionPool(items, PRODUCTS), [items]);
+  // While adding, a type word in the name sets the type until the person
+  // picks a type or a suggestion. Editing never guesses.
+  const [kindChosen, setKindChosen] = useState(item !== null);
   const [name, setName] = useState(item?.name ?? "");
   const [kind, setKind] = useState<Kind>(item?.kind ?? "notebook");
+  const [details, setDetails] = useState<Details>(item?.details ?? {});
   const [state, setState] = useState<ItemState>(item?.state ?? "unused");
+  const [quantity, setQuantity] = useState(String(item?.quantity ?? 1));
   const [place, setPlace] = useState(item?.placeId ?? placeId);
   const [nameError, setNameError] = useState("");
+  const [quantityError, setQuantityError] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
+
+  // A new type keeps only the details that belong to it.
+  function chooseKind(next: Kind) {
+    setKind(next);
+    setDetails((current) => detailsForKind(next, current));
+  }
+
+  function changeName(next: string) {
+    setName(next);
+    if (kindChosen) return;
+    const guess = guessKind(next);
+    if (guess !== null && guess !== kind) chooseKind(guess);
+  }
+
+  function pickSuggestion(suggestion: Suggestion) {
+    setName(suggestion.name);
+    setKind(suggestion.kind);
+    setDetails(suggestion.details);
+    setKindChosen(true);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
     setError("");
-    const checked = checkItemName(name);
-    if (!checked.ok) {
-      setNameError(checked.message);
-      return;
-    }
-    setNameError("");
+    const checkedName = checkItemName(name);
+    const checkedQuantity = checkQuantity(quantity);
+    setNameError(checkedName.ok ? "" : checkedName.message);
+    setQuantityError(checkedQuantity.ok ? "" : checkedQuantity.message);
+    if (!checkedName.ok || !checkedQuantity.ok) return;
     busy.current = true;
     setPending(true);
     try {
-      const result = await onSave({ placeId: place, name: checked.value, kind, state });
+      const result = await onSave({
+        placeId: place,
+        name: checkedName.value,
+        kind,
+        state,
+        details: detailsForKind(kind, details),
+        quantity: checkedQuantity.value,
+      });
       if (!result.ok) setError(result.message);
     } catch {
       setError(SAVE_FAILED);
@@ -79,56 +120,59 @@ export function ItemForm({
           <label htmlFor={`${id}-name`} className="field-label">
             Name
           </label>
-          <input
+          <NameCombobox
             id={`${id}-name`}
-            className="field"
             value={name}
+            onChange={changeName}
+            onPick={pickSuggestion}
+            pool={pool}
             placeholder="Mnemosyne A5 Spiral"
-            autoComplete="off"
             autoFocus
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={`${id}-name-problem`}
-            onChange={(event) => setName(event.target.value)}
+            invalid={nameError !== ""}
+            describedBy={`${id}-name-problem`}
           />
           <Problem id={`${id}-name-problem`} message={nameError} />
         </div>
 
-        <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="field-label">Type</legend>
-          <div className="kind-picker">
-            {KINDS.map((option) => (
-              <label key={option} className="kind-option">
-                <input
-                  type="radio"
-                  name={`${id}-kind`}
-                  value={option}
-                  checked={kind === option}
-                  onChange={() => setKind(option)}
-                  className="sr-only"
-                />
-                <ItemIcon kind={option} className="size-9" decorative />
-                {KIND_LABELS[option]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <KindPicker
+          name={`${id}-kind`}
+          value={kind}
+          onChange={(next) => {
+            chooseKind(next);
+            setKindChosen(true);
+          }}
+        />
 
-        <div>
-          <label htmlFor={`${id}-state`} className="field-label">
-            State
-          </label>
-          <select
-            id={`${id}-state`}
-            className="field"
-            value={state}
-            onChange={(event) => setState(event.target.value as ItemState)}
-          >
-            {STATES.map((option) => (
-              <option key={option} value={option}>
-                {STATE_LABELS[option]}
-              </option>
-            ))}
-          </select>
+        <DetailsDisclosure kind={kind} details={details} onChange={setDetails} />
+
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="min-w-40 flex-1">
+            <label htmlFor={`${id}-state`} className="field-label">
+              State
+            </label>
+            <select
+              id={`${id}-state`}
+              className="field"
+              value={state}
+              onChange={(event) => setState(event.target.value as ItemState)}
+            >
+              {STATES.map((option) => (
+                <option key={option} value={option}>
+                  {STATE_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <QuantityStepper
+              id={`${id}-quantity`}
+              value={quantity}
+              onChange={setQuantity}
+              invalid={quantityError !== ""}
+              describedBy={`${id}-quantity-problem`}
+            />
+            <Problem id={`${id}-quantity-problem`} message={quantityError} />
+          </div>
         </div>
 
         {item && (

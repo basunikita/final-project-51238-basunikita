@@ -28,6 +28,8 @@ Two tables. `user_id` is the Clerk user ID from the session token. The app never
 | `name` | `text not null` | trimmed, 1 to 80 characters |
 | `kind` | `text not null` | `notebook`, `pen`, `pencil` or `highlighter` |
 | `state` | `text not null default 'unused'` | `unused`, `in_use` or `used_up` |
+| `details` | `jsonb not null default '{}'` | that type's details as slugs (`{"size": "a5"}`), from `DETAILS` in `lib/inventory.ts`; the server checks every key and value, and the database keeps it a small object |
+| `quantity` | `integer not null default 1` | how many of this item, 1 to 99 |
 | `created_at` | `timestamptz not null default now()` | drives "Waiting N days" |
 
 Row-level security is on for both tables. Signed-in people (`authenticated`) can select, insert, update and delete only rows whose `user_id` matches the token's `sub`. An item's insert and update also require that `place_id` is one of that person's own places. Signed-out visitors (`anon`) have no policies and no privileges. `supabase/migrations/*_restrict_inventory_grants.sql` revokes `TRUNCATE`, `REFERENCES` and `TRIGGER`, which row-level security doesn't cover.

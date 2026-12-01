@@ -130,6 +130,92 @@
     background: var(--color-butter);
   }
 
+  /* Detail chips: dashed until picked, then butter and solid like the type tiles. */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-detail {
+    font-size: 0.85rem;
+    min-height: 34px;
+    padding: 3px 12px;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--color-butter);
+    border-style: solid;
+    box-shadow: 0 2px 0 var(--color-ink);
+  }
+  .summary-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 42px;
+    padding: 6px 10px;
+    border: 2px dashed var(--color-ink);
+    border-radius: 10px;
+    background: var(--color-paper);
+    font-weight: 800;
+  }
+
+  /* Name suggestions: paper rows with a butter highlight, like the item list. */
+  .combo {
+    position: relative;
+  }
+  .combo-list {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% - 2px);
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink);
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 4px 0 var(--color-ink);
+  }
+  .combo-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .combo-on {
+    background: var(--color-butter);
+  }
+  .combo-name {
+    display: block;
+    font: 600 0.95rem/1.25 var(--font-display);
+    overflow-wrap: anywhere;
+  }
+  .combo-meta {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+
+  /* How many: − field + */
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stepper-btn {
+    min-width: 36px;
+    font-size: 1.05rem;
+  }
+  .stepper-input {
+    width: 3.6rem;
+    text-align: center;
+  }
+
   /* Form fields */
   .field-label {
     display: block;
@@ -295,6 +381,11 @@
     min-width: 0;
     font: 600 1rem/1.25 var(--font-display);
     overflow-wrap: anywhere;
+  }
+  .li-qty {
+    font: 800 0.85rem var(--font-sans);
+    color: var(--color-muted);
+    white-space: nowrap;
   }
   .li-kind {
     display: block;

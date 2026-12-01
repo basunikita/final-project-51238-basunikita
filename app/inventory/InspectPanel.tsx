@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { iconColour } from "@/lib/icon-colours";
 import {
+  detailLabels,
   type Fail,
   type Item,
   KIND_LABELS,
@@ -70,7 +72,11 @@ export function InspectPanel({
         ← Back to list
       </button>
       <div className="pedestal">
-        <ItemIcon kind={item.kind} className="float size-26" />
+        <ItemIcon
+          kind={item.kind}
+          className="float size-26"
+          colour={iconColour(item.kind, item.details)}
+        />
       </div>
       <p className="card-kind m-0">{KIND_LABELS[item.kind]}</p>
       <h2 id={DETAIL_HEADING_ID} tabIndex={-1} className="mt-0.5 mb-2 text-xl wrap-anywhere">
@@ -99,6 +105,16 @@ export function InspectPanel({
           <dt>State</dt>
           <dd>{STATE_LABELS[item.state]}</dd>
         </div>
+        <div className="row">
+          <dt>How many</dt>
+          <dd>{item.quantity}</dd>
+        </div>
+        {detailLabels(item.kind, item.details).map((detail) => (
+          <div key={detail.key} className="row">
+            <dt>{detail.label}</dt>
+            <dd>{detail.value}</dd>
+          </div>
+        ))}
       </dl>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className="btn btn-primary" onClick={onEdit}>
