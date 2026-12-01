@@ -159,6 +159,8 @@ test("a session that ended shows Sign in again", async ({ browser }) => {
 
 test("the limit says so", async ({ browser }) => {
   const page = await signedInPage(browser, "C");
+  // The main screen shows every place; Add from photo is inside one.
+  await page.getByRole("tab").first().click();
   await pickPhoto(page, "Add from photo", "nothing.jpg");
   const limit = dialog(page).getByText("That's 50 photos today. You can add more tomorrow.");
   const another = dialog(page).getByRole("button", { name: "Try another photo" });

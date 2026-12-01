@@ -79,6 +79,13 @@ test("screenshots", async ({ browser }) => {
       await seed(page);
     }
 
+    // Since December 1 the main screen shows every place as a field of colour.
+    if (SHOTS === "after") {
+      await page.goto("/inventory");
+      await expect(page.locator(".place-field").first()).toBeVisible();
+      await shot(page, "overview");
+    }
+
     await placeTab(page, "Bookshelf").click();
     await page.locator("[data-item-id]", { hasText: "Mnemosyne A5 Spiral" }).click();
     await expect(page.locator("#detail-heading")).toHaveText("Mnemosyne A5 Spiral");

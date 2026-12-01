@@ -38,6 +38,8 @@ export default async function InventoryPage({ searchParams }: PageProps<"/invent
       items={inventory.items}
       initialPlaceId={placeId}
       initialItemId={itemId}
+      // A link or reload that names a place opens it; otherwise, every place.
+      initialOverview={first(params.place) === undefined && first(params.item) === undefined}
       now={new Date().toISOString()}
     />
   );

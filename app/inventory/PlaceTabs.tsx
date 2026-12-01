@@ -1,26 +1,43 @@
 "use client";
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { deletePlaceBlockedMessage, type Fail, type Place, SAVE_FAILED } from "@/lib/inventory";
+import { iconColour } from "@/lib/icon-colours";
+import { deletePlaceBlockedMessage, type Fail, type Item, type Place, SAVE_FAILED } from "@/lib/inventory";
+import { guessPlaceType, PLACE_COLOURS } from "@/lib/places";
+import { ItemIcon } from "../ui/ItemIcon";
+import { PlaceArt } from "../ui/PlaceArt";
 import { PlaceNameForm } from "./PlaceNameForm";
 import { Problem } from "./Problem";
+
+const PEEK = 3;
+
+function countLine(count: number, newCount: number): string {
+  if (count === 0) return "Empty for now";
+  const items = count === 1 ? "1 item" : `${count} items`;
+  return newCount > 0 ? `${items} · ${newCount} new` : items;
+}
 
 export function tabId(placeId: number): string {
   return `place-tab-${placeId}`;
 }
 
 // The places as tabs, each with its item count, and a "+" tab at the end
-// that names a new place.
+// that names a new place. On the overview the same tabs are drawn as big
+// fields of colour, two per row; inside a place they're a strip.
 export function PlaceTabs({
   places,
   counts,
+  items,
   selectedId,
+  overview,
   onSelect,
   onAdd,
 }: {
   places: Place[];
   counts: Map<number, number>;
+  items: Item[];
   selectedId: number | null;
+  overview: boolean;
   onSelect: (placeId: number) => void;
   onAdd: (name: string) => Promise<{ ok: true } | Fail>;
 }) {
@@ -47,17 +64,35 @@ export function PlaceTabs({
               : null;
     if (next === null) return;
     event.preventDefault();
-    onSelect(places[next].id);
+    // On the overview the arrows only move between fields; Enter opens one.
+    if (!overview) onSelect(places[next].id);
     tabs.current.get(places[next].id)?.focus();
   }
 
+  // With no place chosen yet, the first field takes the keyboard's Tab stop.
+  const focusable = selectedId ?? places[0]?.id ?? null;
+  const addButton = (
+    <button
+      type="button"
+      className={overview ? "place-add" : "tab tab-add"}
+      aria-label="Add a place"
+      aria-expanded={adding}
+      aria-controls={adding ? "new-place-form" : undefined}
+      onClick={() => setAdding((open) => !open)}
+    >
+      {overview ? <span aria-hidden="true">＋ Add a place</span> : "+"}
+    </button>
+  );
+
   return (
     <div>
-      <div className="tabbar">
-        <div role="tablist" aria-label="Places" className="tabs">
+      <div className={overview ? "place-overview" : "tabbar"}>
+        <div role="tablist" aria-label="Places" className={overview ? "place-grid" : "tabs"}>
           {places.map((place, index) => {
-            const selected = place.id === selectedId;
+            const selected = !overview && place.id === selectedId;
             const count = counts.get(place.id) ?? 0;
+            const type = guessPlaceType(place.name);
+            const inside = overview ? items.filter((item) => item.placeId === place.id) : [];
             return (
               <button
                 key={place.id}
@@ -69,33 +104,53 @@ export function PlaceTabs({
                 role="tab"
                 id={tabId(place.id)}
                 aria-selected={selected}
-                aria-controls="place-panel"
-                tabIndex={selected ? 0 : -1}
+                aria-controls={overview ? undefined : "place-panel"}
+                tabIndex={place.id === focusable ? 0 : -1}
                 data-place-id={place.id}
-                className={`tab ${selected ? "tab-on" : ""}`}
+                className={overview ? "place-field" : `tab ${selected ? "tab-on" : ""}`}
+                style={overview ? { background: PLACE_COLOURS[type] } : undefined}
                 onClick={() => onSelect(place.id)}
                 onKeyDown={(event) => moveWithKeys(event, index)}
               >
-                {place.name}
-                <span className="count">
-                  <span className="sr-only">, </span>
-                  {count}
-                  <span className="sr-only">{count === 1 ? " item" : " items"}</span>
-                </span>
+                {overview ? (
+                  <>
+                    <PlaceArt type={type} className="place-field-art" />
+                    <span className="min-w-0">
+                      <span className="place-field-name">{place.name}</span>
+                      <span className="place-field-count">
+                        <span className="sr-only">, </span>
+                        {countLine(count, inside.filter((item) => item.state === "unused").length)}
+                      </span>
+                      {inside.length > 0 && (
+                        <span className="place-field-peek" aria-hidden="true">
+                          {inside.slice(0, PEEK).map((item) => (
+                            <ItemIcon
+                              key={item.id}
+                              kind={item.kind}
+                              className="size-7"
+                              decorative
+                              colour={iconColour(item.kind, item.details)}
+                            />
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    {place.name}
+                    <span className="count">
+                      <span className="sr-only">, </span>
+                      {count}
+                      <span className="sr-only">{count === 1 ? " item" : " items"}</span>
+                    </span>
+                  </>
+                )}
               </button>
             );
           })}
         </div>
-        <button
-          type="button"
-          className="tab tab-add"
-          aria-label="Add a place"
-          aria-expanded={adding}
-          aria-controls={adding ? "new-place-form" : undefined}
-          onClick={() => setAdding((open) => !open)}
-        >
-          +
-        </button>
+        {addButton}
       </div>
       {adding && (
         <div id="new-place-form" className="panel mb-3">
@@ -117,18 +172,22 @@ export function PlaceTabs({
   );
 }
 
-// The selected place's name, with its Rename and Delete options.
+// The selected place's band: its colour and drawing, its name, the way back
+// to all places, and its Rename and Delete options.
 export function PlaceHeader({
   place,
   count,
+  onAllPlaces,
   onRename,
   onDelete,
 }: {
   place: Place;
   count: number;
+  onAllPlaces: () => void;
   onRename: (name: string) => Promise<{ ok: true } | Fail>;
   onDelete: () => Promise<{ ok: true } | Fail>;
 }) {
+  const type = guessPlaceType(place.name);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -157,8 +216,14 @@ export function PlaceHeader({
 
   return (
     <div className="mb-3">
-      <div className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 text-2xl wrap-anywhere">{place.name}</h2>
+      <div className="place-band" style={{ background: PLACE_COLOURS[type] }}>
+        <PlaceArt type={type} className="place-band-art" />
+        <div className="min-w-0 flex-1">
+          <button type="button" className="link-button" onClick={onAllPlaces}>
+            <span aria-hidden="true">← </span>All places
+          </button>
+          <h2 className="m-0 text-2xl wrap-anywhere">{place.name}</h2>
+        </div>
         <button
           type="button"
           className="btn btn-small"

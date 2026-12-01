@@ -493,6 +493,96 @@
     border-style: dashed;
   }
 
+  /* The overview: every place as a field of colour, two per row, told apart
+     by colour, drawing and space rather than outlines. */
+  .place-overview {
+    margin-bottom: 8px;
+  }
+  .place-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .place-field {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 150px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 20px;
+    color: var(--color-ink);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgb(59 47 58 / 0.16);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .place-field:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 rgb(59 47 58 / 0.22);
+  }
+  .place-field-art {
+    width: 104px;
+    height: 104px;
+    flex: none;
+  }
+  .place-field-name {
+    display: block;
+    font: 600 1.25rem/1.2 var(--font-display);
+    overflow-wrap: anywhere;
+  }
+  .place-field-count {
+    display: block;
+    margin-top: 2px;
+    font: 800 0.82rem/1.3 var(--font-sans);
+    color: var(--color-muted);
+  }
+  .place-field-peek {
+    display: flex;
+    gap: 2px;
+    margin-top: 10px;
+  }
+  .place-add {
+    display: block;
+    margin: 14px auto 0;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    font: 800 0.9rem var(--font-sans);
+    cursor: pointer;
+  }
+  .place-add:hover {
+    background: var(--color-slot);
+    color: var(--color-ink);
+  }
+
+  /* Inside a place: a band in its colour with its drawing. */
+  .place-band {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    border-radius: 18px;
+  }
+  .place-band-art {
+    width: 72px;
+    height: 72px;
+    flex: none;
+  }
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font: 800 0.85rem var(--font-sans);
+    cursor: pointer;
+  }
+  .link-button:hover {
+    text-decoration: underline;
+  }
+
   /* List + inspect */
   .split {
     display: grid;
@@ -500,10 +590,11 @@
     gap: 14px;
     align-items: start;
   }
+  /* Paper and a soft shadow, not an ink outline, so it isn't a box in a box. */
   .list {
     background: var(--color-paper);
-    border: 2px solid var(--color-ink);
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgb(59 47 58 / 0.1);
     padding: 6px;
   }
   .li {
@@ -556,8 +647,8 @@
   }
   .detail {
     background: var(--color-paper);
-    border: 2px solid var(--color-ink);
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgb(59 47 58 / 0.1);
     padding: 12px;
     min-width: 0;
   }
@@ -674,6 +765,28 @@
   }
   .split {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Two columns still fit on a phone with the drawing above the name. */
+  .place-grid {
+    gap: 10px;
+  }
+  .place-field {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 0;
+    padding: 12px;
+  }
+  .place-field-art {
+    width: 64px;
+    height: 64px;
+  }
+  .place-field-name {
+    font-size: 1.05rem;
+  }
+  .place-band-art {
+    width: 56px;
+    height: 56px;
   }
   .phone-only {
     display: inline-flex;

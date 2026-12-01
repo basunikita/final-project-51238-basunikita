@@ -42,17 +42,21 @@ export default function InventoryScreen({
   items: initialItems,
   initialPlaceId,
   initialItemId,
+  initialOverview,
   now,
 }: {
   places: Place[];
   items: Item[];
   initialPlaceId: number | null;
   initialItemId: number | null;
+  initialOverview: boolean;
   now: string;
 }) {
   const [places, setPlaces] = useState(initialPlaces);
   const [items, setItems] = useState(initialItems);
   const [placeId, setPlaceId] = useState(initialPlaceId);
+  // The overview shows every place as a field; picking one opens it.
+  const [overview, setOverview] = useState(initialOverview);
   const [itemId, setItemId] = useState(initialItemId);
   const [welcoming, setWelcoming] = useState(initialPlaces.length === 0);
   const [editor, setEditor] = useState<Editor>(null);
@@ -79,13 +83,13 @@ export default function InventoryScreen({
   // same tab and item. replaceState doesn't ask the server for a new page.
   useEffect(() => {
     const query =
-      showWelcome || placeId === null
+      showWelcome || placeId === null || overview
         ? ""
         : `?place=${placeId}${itemId === null ? "" : `&item=${itemId}`}`;
     if (window.location.search !== query) {
       window.history.replaceState(null, "", `/inventory${query}`);
     }
-  }, [showWelcome, placeId, itemId]);
+  }, [showWelcome, placeId, itemId, overview]);
 
   // Focus moves only after React has drawn the element it moves to.
   useEffect(() => {
@@ -119,9 +123,19 @@ export default function InventoryScreen({
 
   function selectPlace(id: number) {
     guard(() => {
+      setOverview(false);
       setPlaceId(id);
       setItemId(firstItemIn(items, id));
       setEditor(null);
+    });
+  }
+
+  // Back to every place, with the one just left keeping the keyboard's focus.
+  function showAllPlaces() {
+    guard(() => {
+      setEditor(null);
+      setOverview(true);
+      if (placeId !== null) setFocusTarget({ to: "tab", placeId });
     });
   }
 
@@ -156,6 +170,7 @@ export default function InventoryScreen({
     setPlaceId(result.place.id);
     setItemId(null);
     setEditor(null);
+    setOverview(false);
     announce(`Added ${result.place.name}.`);
     if (!showWelcome) setFocusTarget({ to: "tab", placeId: result.place.id });
     return { ok: true };
@@ -261,6 +276,7 @@ export default function InventoryScreen({
   function jumpTo(toPlaceId: number, toItemId: number) {
     guard(() => {
       setWelcoming(false);
+      setOverview(false);
       setPlaceId(toPlaceId);
       setItemId(toItemId);
       setEditor(null);
@@ -305,16 +321,19 @@ export default function InventoryScreen({
         <PlaceTabs
           places={places}
           counts={counts}
+          items={items}
           selectedId={placeId}
+          overview={overview}
           onSelect={selectPlace}
           onAdd={onAddPlace}
         />
-        {place && (
+        {place && !overview && (
           <div role="tabpanel" id="place-panel" aria-labelledby={tabId(place.id)}>
             <PlaceHeader
               key={place.id}
               place={place}
               count={placeItems.length}
+              onAllPlaces={showAllPlaces}
               onRename={onRenamePlace}
               onDelete={onDeletePlace}
             />

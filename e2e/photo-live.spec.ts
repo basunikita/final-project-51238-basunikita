@@ -15,6 +15,8 @@ test("a real photo is read on the live site", async ({ browser }) => {
       console.log(`photo-read answered ${response.status()}: ${await response.text()}`);
     }
   });
+  // The main screen shows every place; Add from photo is inside one.
+  await page.getByRole("tab").first().click();
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Add from photo" }).click();
   await (await chooser).setFiles(PHOTO ?? "");
