@@ -13,31 +13,36 @@ function step(value: string, by: 1 | -1): string {
   return String(Math.min(QUANTITY_MAX, Math.max(1, from + by)));
 }
 
-// How many: − and + around a field that can also be typed in.
+// How many: − and + around a field that can also be typed in. With an item's
+// name, as in a list of several, the labels name it and "How many" is only
+// read out.
 export function QuantityStepper({
   id,
   value,
   onChange,
   invalid,
   describedBy,
+  itemName,
 }: {
   id: string;
   value: string;
   onChange: (next: string) => void;
   invalid: boolean;
-  describedBy: string;
+  describedBy?: string;
+  itemName?: string;
 }) {
   const number = wholeNumber(value);
+  const of = itemName ? ` ${itemName}` : "";
   return (
     <div>
-      <label htmlFor={id} className="field-label">
-        How many
+      <label htmlFor={id} className={itemName ? "sr-only" : "field-label"}>
+        How many{of}
       </label>
       <div className="stepper">
         <button
           type="button"
           className="btn btn-small stepper-btn"
-          aria-label="One fewer"
+          aria-label={`One fewer${of}`}
           disabled={number !== null && number <= 1}
           onClick={() => onChange(step(value, -1))}
         >
@@ -56,7 +61,7 @@ export function QuantityStepper({
         <button
           type="button"
           className="btn btn-small stepper-btn"
-          aria-label="One more"
+          aria-label={`One more${of}`}
           disabled={number !== null && number >= QUANTITY_MAX}
           onClick={() => onChange(step(value, 1))}
         >

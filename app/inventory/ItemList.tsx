@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { iconColour } from "@/lib/icon-colours";
 import { type Item, KIND_LABELS } from "@/lib/inventory";
 import { ItemIcon } from "../ui/ItemIcon";
@@ -17,6 +18,7 @@ export function ItemList({
   onPick,
   onLeaveRows,
   onAdd,
+  photoButton,
 }: {
   placeName: string;
   items: Item[];
@@ -24,16 +26,20 @@ export function ItemList({
   onPick: (itemId: number, how: PickHow) => void;
   onLeaveRows: () => void;
   onAdd: () => void;
+  photoButton?: ReactNode;
 }) {
   const addButton = (
-    <button
-      id={ADD_ITEM_BUTTON_ID}
-      type="button"
-      className="btn btn-small btn-primary"
-      onClick={onAdd}
-    >
-      Add item
-    </button>
+    <span className="flex flex-wrap items-center justify-end gap-2">
+      {photoButton}
+      <button
+        id={ADD_ITEM_BUTTON_ID}
+        type="button"
+        className="btn btn-small btn-primary"
+        onClick={onAdd}
+      >
+        Add item
+      </button>
+    </span>
   );
 
   return (

@@ -15,6 +15,7 @@ import { CheckButton } from "./CheckDialog";
 import { DETAIL_HEADING_ID, InspectPanel } from "./InspectPanel";
 import { ItemForm } from "./ItemForm";
 import { ADD_ITEM_BUTTON_ID, ItemList, type PickHow } from "./ItemList";
+import { PhotoButton } from "./PhotoDialog";
 import { PlaceHeader, PlaceTabs, tabId } from "./PlaceTabs";
 import { WelcomePanel } from "./WelcomePanel";
 
@@ -242,6 +243,20 @@ export default function InventoryScreen({
     return { ok: true };
   }
 
+  // "Add from photo" saved these. Into another place, it shows that tab,
+  // asking first if a form has unsaved changes.
+  function onPhotoAdded(added: Item[], toPlaceId: number) {
+    setItems((current) => [...current, ...added]);
+    const destination = places.find((candidate) => candidate.id === toPlaceId);
+    announce(`Added ${added.length} from your photo to ${destination?.name ?? "that place"}.`);
+    if (toPlaceId === placeId) return;
+    guard(() => {
+      setPlaceId(toPlaceId);
+      setItemId(added[0]?.id ?? null);
+      setEditor(null);
+    });
+  }
+
   // From the check's results: open that item in its tab.
   function jumpTo(toPlaceId: number, toItemId: number) {
     guard(() => {
@@ -315,6 +330,9 @@ export default function InventoryScreen({
                 onAdd={() => {
                   guard(() => openEditor({ mode: "add" }));
                 }}
+                photoButton={
+                  <PhotoButton places={places} items={items} placeId={place.id} onAdded={onPhotoAdded} />
+                }
               />
               {editor ? (
                 <ItemForm

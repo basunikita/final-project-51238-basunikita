@@ -30,5 +30,5 @@ test("nothing scrolls sideways on a phone", async ({ browser }) => {
   await dialog.locator("label.kind-option").filter({ hasText: /^Notebook$/ }).click();
   await expect(dialog.getByRole("list", { name: "What you have like this" })).toBeVisible();
   expect(await sideways(a), "the page behind the check").toBe(0);
-  expect(await sideways(a, "dialog"), "the check itself").toBe(0);
+  expect(await sideways(a, "dialog[open]"), "the check itself").toBe(0);
 });
