@@ -132,8 +132,8 @@ Until December 1 the app called no model. **Add from photo** sends each photo to
   - At most 30 finds are kept.
 - **Time:** the route stops waiting for the model after 45 seconds. Cancel in the
   browser aborts the request.
-- **Spending limit:** Nikita sets a monthly limit in Anthropic's console before the link
-  is shared, as the handout asks.
+- **Spending limit:** the Anthropic account's monthly spending limit caps the total, as the
+  handout asks. Nikita expects few people to use the feature.
 - **Cost:** a typical read should cost about 4 to 8 cents (an estimate). The worst case,
   with the whole token cap used, is about 19 cents, so at most about $9.50 a person a day.
   The spending limit caps the total.
