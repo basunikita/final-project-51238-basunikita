@@ -144,6 +144,12 @@ Until December 1 the app called no model. **Add from photo** sends each photo to
   - Error logs record the API's status and the start of its error text, never the key.
 - **The photo isn't kept.** It goes to Anthropic for that one request, and the app
   stores nothing of it.
+- **Checked on the live site:** on December 1 at 11:16, a real photo of Nikita's desk,
+  read as test user C, came back with 11 finds in 9.4 seconds (`e2e/photo-live.spec.ts`).
+  - **The first two keys failed.** The first was a work gateway key, and the second a
+    copy that Vercel stored wrongly. Both failed with "invalid x-api-key" before any
+    model ran, so they cost nothing.
+  - **A personal key fixed it.** The work key was removed from the project.
 
 ## 5. What v2 added that takes input, and how it's checked
 
