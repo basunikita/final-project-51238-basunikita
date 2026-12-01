@@ -93,6 +93,20 @@ It's what the daily limit counts.
 - **Grants:** `anon` gets nothing. `authenticated` loses TRUNCATE, REFERENCES and TRIGGER,
   as on the other tables, plus UPDATE and DELETE.
 
+Nikita checked the policies in the live database on December 1:
+
+```sql
+select policyname, roles, cmd from pg_policies where tablename = 'photo_reads';
+```
+
+| policyname | roles | cmd |
+|---|---|---|
+| People can read their own photo reads | {authenticated} | SELECT |
+| People can record their own photo reads | {authenticated} | INSERT |
+
+Those are exactly the migration's two policies. There's no update or delete policy, so no
+one can remove a read to reset their count.
+
 **Tested:** `e2e/privacy.spec.ts` signs in two test users in separate browsers and
 checks that neither sees the other's places or items, even with the other's IDs in the
 URL. It passes against the live site with the rest of the e2e tests.
