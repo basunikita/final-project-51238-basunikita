@@ -146,9 +146,8 @@ to inject script.
 
 - **Next.js 16.4.2 has a known vulnerability.** Next.js's own build check reported it.
   `npm audit` through IMC's mirror flagged nothing, but the mirror may not pass advisory
-  data through. Patch releases up to 16.4.6 are available. **Not upgraded yet:** a
-  framework upgrade the day before the fair is Nikita's decision, so it waits for their
-  go-ahead.
+  data through. Patch releases up to 16.4.6 are available. **Not upgraded:** on
+  December 1, Nikita decided to stay on 16.4.2 for the fair.
 - **A save or delete of something already gone** used to say "Couldn't save. Try again."
   forever. It now says "This changed somewhere else. Reload to see the latest." This
   isn't a security fix, but the deletes now confirm what they removed.
