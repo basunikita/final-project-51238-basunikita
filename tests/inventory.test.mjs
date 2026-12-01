@@ -154,3 +154,10 @@ test("an expired session says so, and anything else says try again", () => {
   assert.equal(failureMessage("42501"), "Couldn't save. Try again.");
   assert.equal(failureMessage("23514"), "Couldn't save. Try again.");
 });
+
+test("saving a row that no longer exists says it changed somewhere else", () => {
+  assert.equal(
+    failureMessage("PGRST116"),
+    "This changed somewhere else. Reload to see the latest.",
+  );
+});

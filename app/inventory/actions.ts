@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import {
+  CHANGED_ELSEWHERE,
   checkItemInput,
   checkPlaceName,
   deletePlaceBlockedMessage,
@@ -16,6 +17,7 @@ import {
   type Place,
   PLACE_COLUMNS,
   placeFromRow,
+  QUANTITY_MAX,
   SAVE_FAILED,
   SESSION_ENDED,
 } from "@/lib/inventory";
@@ -27,6 +29,11 @@ import { createServerSupabase } from "@/lib/supabase-server";
 
 const UNIQUE_VIOLATION = "23505";
 const FOREIGN_KEY_VIOLATION = "23503";
+// Row-level security refuses an item filed into a place that isn't the
+// person's. From the app, that means the place was deleted somewhere else.
+const ROW_SECURITY_REFUSED = "42501";
+
+const changedElsewhere: Fail = { ok: false, message: CHANGED_ELSEWHERE };
 
 async function signedIn(): Promise<boolean> {
   const { userId } = await auth();
@@ -101,7 +108,7 @@ export async function deletePlace(id: number): Promise<{ ok: true } | Fail> {
   if (!isId(id)) return { ok: false, message: SAVE_FAILED };
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("places").delete().eq("id", id);
+  const { data, error } = await supabase.from("places").delete().eq("id", id).select("id");
   if (error?.code === FOREIGN_KEY_VIOLATION) {
     // The place still has items in it (on delete restrict).
     const [place, items] = await Promise.all([
@@ -112,6 +119,7 @@ export async function deletePlace(id: number): Promise<{ ok: true } | Fail> {
     return { ok: false, message: deletePlaceBlockedMessage(placeName, items.count ?? 1) };
   }
   if (error) return fail("deletePlace", error);
+  if (data.length === 0) return changedElsewhere;
   return { ok: true };
 }
 
@@ -137,6 +145,7 @@ export async function addItem(input: ItemInput): Promise<{ ok: true; item: Item 
     .insert(toRow(checked.value))
     .select(ITEM_COLUMNS)
     .single();
+  if (error?.code === ROW_SECURITY_REFUSED) return changedElsewhere;
   if (error || !data) return fail("addItem", error);
   return { ok: true, item: itemFromRow(data) };
 }
@@ -157,7 +166,32 @@ export async function updateItem(
     .eq("id", id)
     .select(ITEM_COLUMNS)
     .single();
+  if (error?.code === ROW_SECURITY_REFUSED) return changedElsewhere;
   if (error || !data) return fail("updateItem", error);
+  return { ok: true, item: itemFromRow(data) };
+}
+
+// "Add N to that one": raises an item's count from the one the form saw. If
+// it changed or went away meanwhile, no row matches and nothing is saved.
+export async function addToItem(
+  id: number,
+  expected: number,
+  by: number,
+): Promise<{ ok: true; item: Item } | Fail> {
+  if (!(await signedIn())) return { ok: false, message: SESSION_ENDED };
+  if (!isId(id) || !isId(expected) || !isId(by) || expected + by > QUANTITY_MAX) {
+    return { ok: false, message: SAVE_FAILED };
+  }
+
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase
+    .from("items")
+    .update({ quantity: expected + by })
+    .eq("id", id)
+    .eq("quantity", expected)
+    .select(ITEM_COLUMNS)
+    .single();
+  if (error || !data) return fail("addToItem", error);
   return { ok: true, item: itemFromRow(data) };
 }
 
@@ -166,7 +200,8 @@ export async function deleteItem(id: number): Promise<{ ok: true } | Fail> {
   if (!isId(id)) return { ok: false, message: SAVE_FAILED };
 
   const supabase = await createServerSupabase();
-  const { error } = await supabase.from("items").delete().eq("id", id);
+  const { data, error } = await supabase.from("items").delete().eq("id", id).select("id");
   if (error) return fail("deleteItem", error);
+  if (data.length === 0) return changedElsewhere;
   return { ok: true };
 }

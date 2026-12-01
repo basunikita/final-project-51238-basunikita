@@ -1,8 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Fail, type Item, type ItemInput, itemCounts, type Place } from "@/lib/inventory";
-import { addItem, addPlace, deleteItem, deletePlace, renamePlace, updateItem } from "./actions";
+import {
+  addItem,
+  addPlace,
+  addToItem,
+  deleteItem,
+  deletePlace,
+  renamePlace,
+  updateItem,
+} from "./actions";
+import { CheckButton } from "./CheckDialog";
 import { DETAIL_HEADING_ID, InspectPanel } from "./InspectPanel";
 import { ItemForm } from "./ItemForm";
 import { ADD_ITEM_BUTTON_ID, ItemList, type PickHow } from "./ItemList";
@@ -49,6 +58,15 @@ export default function InventoryScreen({
   const [announcement, setAnnouncement] = useState("");
   const [focusTarget, setFocusTarget] = useState<FocusTarget | null>(null);
   const pinnedByClick = useRef(false);
+  // Unsaved changes: the open form reports whether it has any, and leaving
+  // waits here until the person says Discard.
+  const formDirty = useRef(false);
+  const [waitingToLeave, setWaitingToLeave] = useState<(() => void) | null>(null);
+  // Bumped on Discard so a fresh form replaces the one with the changes.
+  const [formNonce, setFormNonce] = useState(0);
+  const noteDirty = useCallback((dirty: boolean) => {
+    formDirty.current = dirty;
+  }, []);
 
   const showWelcome = welcoming || places.length === 0;
   const place = places.find((candidate) => candidate.id === placeId) ?? null;
@@ -84,10 +102,26 @@ export default function InventoryScreen({
     setAnnouncement(message);
   }
 
+  // Runs `leave` now, or once the person agrees to discard unsaved changes.
+  function guard(leave: () => void) {
+    if (editor !== null && formDirty.current) {
+      setWaitingToLeave(() => leave);
+      return;
+    }
+    leave();
+  }
+
+  function openEditor(next: Exclude<Editor, null>) {
+    setWaitingToLeave(null);
+    setEditor(next);
+  }
+
   function selectPlace(id: number) {
-    setPlaceId(id);
-    setItemId(firstItemIn(items, id));
-    setEditor(null);
+    guard(() => {
+      setPlaceId(id);
+      setItemId(firstItemIn(items, id));
+      setEditor(null);
+    });
   }
 
   function pickItem(id: number, how: PickHow) {
@@ -97,13 +131,15 @@ export default function InventoryScreen({
     // Delete, so hovering selects again only once it has left the rows.
     if (how === "hover" && pinnedByClick.current) return;
     if (chosen) pinnedByClick.current = true;
-    setEditor(null);
-    setItemId(id);
-    // Enter moves on to the item's details, so the next Tab reaches its Edit
-    // button instead of selecting each row below it.
-    if (how === "key" || (how === "click" && window.matchMedia(PHONE_WIDTH).matches)) {
-      setFocusTarget({ to: "detail" });
-    }
+    guard(() => {
+      setEditor(null);
+      setItemId(id);
+      // Enter moves on to the item's details, so the next Tab reaches its Edit
+      // button instead of selecting each row below it.
+      if (how === "key" || (how === "click" && window.matchMedia(PHONE_WIDTH).matches)) {
+        setFocusTarget({ to: "detail" });
+      }
+    });
   }
 
   async function onAddPlace(name: string): Promise<{ ok: true } | Fail> {
@@ -174,6 +210,21 @@ export default function InventoryScreen({
     return { ok: true };
   }
 
+  // "Add N to that one" raises the existing item's count instead of saving a
+  // new row, then shows that item.
+  async function onAddTo(target: Item, by: number): Promise<{ ok: true } | Fail> {
+    const result = await addToItem(target.id, target.quantity, by);
+    if (!result.ok) return result;
+    setItems((current) =>
+      current.map((candidate) => (candidate.id === result.item.id ? result.item : candidate)),
+    );
+    setItemId(result.item.id);
+    setEditor(null);
+    announce(`Added ${by} to ${result.item.name}. You have ${result.item.quantity} now.`);
+    setFocusTarget({ to: "detail" });
+    return { ok: true };
+  }
+
   async function onDeleteItem(): Promise<{ ok: true } | Fail> {
     if (!item) return { ok: true };
     const result = await deleteItem(item.id);
@@ -185,15 +236,28 @@ export default function InventoryScreen({
     return { ok: true };
   }
 
+  // From the check's results: open that item in its tab.
+  function jumpTo(toPlaceId: number, toItemId: number) {
+    guard(() => {
+      setWelcoming(false);
+      setPlaceId(toPlaceId);
+      setItemId(toItemId);
+      setEditor(null);
+      setFocusTarget({ to: "detail" });
+    });
+  }
+
   const liveRegion = (
     <p className="sr-only" aria-live="polite">
       {announcement}
     </p>
   );
+  const checkButton = <CheckButton places={places} items={items} onJump={jumpTo} />;
 
   if (showWelcome) {
     return (
       <>
+        {checkButton}
         <WelcomePanel
           places={places}
           onAdd={onAddPlace}
@@ -214,6 +278,7 @@ export default function InventoryScreen({
 
   return (
     <>
+      {checkButton}
       <section className="window" aria-label="Your stash">
         <h1 className="sr-only">Your stash</h1>
         <PlaceTabs
@@ -242,24 +307,35 @@ export default function InventoryScreen({
                   pinnedByClick.current = false;
                 }}
                 onAdd={() => {
-                  setEditor({ mode: "add" });
+                  guard(() => openEditor({ mode: "add" }));
                 }}
               />
               {editor ? (
                 <ItemForm
-                  key={editor.mode === "edit" ? `edit-${editor.itemId}` : `add-${place.id}`}
+                  key={`${editor.mode === "edit" ? `edit-${editor.itemId}` : `add-${place.id}`}-${formNonce}`}
                   item={editing}
                   placeId={place.id}
                   placeName={place.name}
                   places={places}
                   items={items}
                   onSave={onSaveItem}
+                  onAddTo={onAddTo}
                   onCancel={() => {
                     setEditor(null);
                     setFocusTarget(
                       editing ? { to: "row", itemId: editing.id } : { to: "detail" },
                     );
                   }}
+                  onDirtyChange={noteDirty}
+                  confirmDiscard={waitingToLeave !== null}
+                  onDiscard={() => {
+                    const leave = waitingToLeave;
+                    setWaitingToLeave(null);
+                    formDirty.current = false;
+                    setFormNonce((n) => n + 1);
+                    leave?.();
+                  }}
+                  onKeepEditing={() => setWaitingToLeave(null)}
                 />
               ) : (
                 <InspectPanel
@@ -268,7 +344,7 @@ export default function InventoryScreen({
                   placeName={place.name}
                   now={new Date(now)}
                   emptyPlace={placeItems.length === 0}
-                  onEdit={() => item && setEditor({ mode: "edit", itemId: item.id })}
+                  onEdit={() => item && openEditor({ mode: "edit", itemId: item.id })}
                   onDelete={onDeleteItem}
                   onBack={() => item && setFocusTarget({ to: "row", itemId: item.id })}
                 />

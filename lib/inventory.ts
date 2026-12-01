@@ -198,6 +198,7 @@ export type Fail = { ok: false; message: string };
 export const SESSION_ENDED = "Your session ended. Sign in again.";
 export const SAVE_FAILED = "Couldn't save. Try again.";
 export const QUANTITY_PROBLEM = "Pick how many, from 1 to 99.";
+export const CHANGED_ELSEWHERE = "This changed somewhere else. Reload to see the latest.";
 
 export function normaliseName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -365,8 +366,12 @@ export function deletePlaceBlockedMessage(placeName: string, count: number): str
 // PostgREST answers an invalid session token with PGRST301 and, from
 // version 12, an expired one with PGRST303.
 const SESSION_ERROR_CODES = ["PGRST301", "PGRST303"];
+// PostgREST's answer when .single() finds no row: it was deleted, or changed,
+// somewhere else.
+const NO_ROW = "PGRST116";
 
 export function failureMessage(code: string | undefined): string {
+  if (code === NO_ROW) return CHANGED_ELSEWHERE;
   return code !== undefined && SESSION_ERROR_CODES.includes(code) ? SESSION_ENDED : SAVE_FAILED;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { type FormEvent, useId, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { addToTarget, checkStash, formLine } from "@/lib/check";
 import {
   checkItemName,
   checkQuantity,
@@ -11,6 +12,7 @@ import {
   type ItemInput,
   type ItemState,
   type Kind,
+  normaliseName,
   type Place,
   SAVE_FAILED,
   STATE_LABELS,
@@ -21,6 +23,7 @@ import { guessKind, type Suggestion, suggestionPool } from "@/lib/suggest";
 import { DetailsDisclosure } from "./DetailsPicker";
 import { DETAIL_HEADING_ID } from "./InspectPanel";
 import { KindPicker } from "./KindPicker";
+import { LikeThisLine } from "./LikeThisLine";
 import { NameCombobox } from "./NameCombobox";
 import { Problem } from "./Problem";
 import { QuantityStepper } from "./QuantityStepper";
@@ -34,7 +37,12 @@ export function ItemForm({
   places,
   items,
   onSave,
+  onAddTo,
   onCancel,
+  onDirtyChange,
+  confirmDiscard,
+  onDiscard,
+  onKeepEditing,
 }: {
   item: Item | null;
   placeId: number;
@@ -42,7 +50,14 @@ export function ItemForm({
   places: Place[];
   items: Item[];
   onSave: (input: ItemInput) => Promise<{ ok: true } | Fail>;
+  onAddTo: (target: Item, by: number) => Promise<{ ok: true } | Fail>;
   onCancel: () => void;
+  // Whether anything differs from what the form opened with.
+  onDirtyChange: (dirty: boolean) => void;
+  // Someone tried to leave with unsaved changes: ask before throwing them away.
+  confirmDiscard: boolean;
+  onDiscard: () => void;
+  onKeepEditing: () => void;
 }) {
   const id = useId();
   const pool = useMemo(() => suggestionPool(items, PRODUCTS), [items]);
@@ -61,6 +76,20 @@ export function ItemForm({
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
 
+  const dirty =
+    name !== (item?.name ?? "") ||
+    kind !== (item?.kind ?? "notebook") ||
+    // detailsForKind lists keys in one order, so picking order doesn't count.
+    JSON.stringify(detailsForKind(kind, details)) !==
+      JSON.stringify(detailsForKind(kind, item?.details ?? {})) ||
+    state !== (item?.state ?? "unused") ||
+    quantity !== String(item?.quantity ?? 1) ||
+    place !== (item?.placeId ?? placeId);
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+
   // A new type keeps only the details that belong to it.
   function chooseKind(next: Kind) {
     setKind(next);
@@ -72,6 +101,33 @@ export function ItemForm({
     if (kindChosen) return;
     const guess = guessKind(next);
     if (guess !== null && guess !== kind) chooseKind(guess);
+  }
+
+  // What you already have like this one. The item being edited doesn't count.
+  const likeThis = checkStash(items, places, { kind, name, details }, item?.id);
+  const asked = normaliseName(name) !== "" || Object.keys(details).length > 0;
+  const line = asked && likeThis.count > 0 ? formLine(likeThis) : null;
+  const typedQuantity = checkQuantity(quantity);
+  const by = typedQuantity.ok ? typedQuantity.value : 1;
+  const target =
+    item === null && line !== null
+      ? addToTarget(items, placeId, { kind, name, state, details }, by)
+      : null;
+
+  async function addToExisting() {
+    if (busy.current || target === null) return;
+    busy.current = true;
+    setPending(true);
+    setError("");
+    try {
+      const result = await onAddTo(target, by);
+      if (!result.ok) setError(result.message);
+    } catch {
+      setError(SAVE_FAILED);
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
   }
 
   function pickSuggestion(suggestion: Suggestion) {
@@ -192,6 +248,35 @@ export function ItemForm({
                 </option>
               ))}
             </select>
+          </div>
+        )}
+
+        <LikeThisLine
+          line={line}
+          addLabel={target ? `Add ${by} to that one` : null}
+          pending={pending}
+          onAdd={addToExisting}
+        />
+
+        {confirmDiscard && (
+          <div className="panel grid gap-2">
+            <p className="m-0 font-extrabold">Discard your changes?</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-primary" onClick={onDiscard}>
+                Discard
+              </button>
+              <button
+                type="button"
+                className="btn"
+                autoFocus
+                onClick={() => {
+                  onKeepEditing();
+                  document.getElementById(`${id}-name`)?.focus();
+                }}
+              >
+                Keep editing
+              </button>
+            </div>
           </div>
         )}
 

@@ -1,5 +1,6 @@
 import { UserButton } from "@clerk/nextjs";
 import { ItemIcon } from "../ui/ItemIcon";
+import { CHECK_SLOT_ID } from "./slots";
 
 export default function InventoryLayout({ children }: LayoutProps<"/inventory">) {
   return (
@@ -9,7 +10,11 @@ export default function InventoryLayout({ children }: LayoutProps<"/inventory">)
           <ItemIcon kind="notebook" className="size-8" decorative />
           Stationery Inventory
         </p>
-        <UserButton />
+        <div className="flex items-center gap-2">
+          {/* The stash screen puts "Do I have this?" here. */}
+          <div id={CHECK_SLOT_ID} className="contents" />
+          <UserButton />
+        </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 pt-3 pb-12">{children}</main>
     </>
