@@ -47,7 +47,7 @@ export function CheckButton({
     <>
       <button
         type="button"
-        className="btn btn-small btn-primary"
+        className="btn btn-small btn-primary whitespace-nowrap"
         onClick={() => {
           setOpen(true);
           dialog.current?.showModal();

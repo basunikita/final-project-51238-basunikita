@@ -217,6 +217,8 @@
 
   /* "Do I already have this?": a window over a dimmed stash; full screen on a phone. */
   .check-dialog {
+    /* Tailwind's reset zeroes margins, which undoes the browser's centring. */
+    margin: auto;
     width: min(36rem, calc(100% - 32px));
     max-height: calc(100% - 48px);
     padding: 20px clamp(14px, 4vw, 24px);
@@ -278,7 +280,8 @@
     min-width: 36px;
     font-size: 1.05rem;
   }
-  .stepper-input {
+  /* Beats .field's width: 100%, which comes later in this file. */
+  .stepper .stepper-input {
     width: 3.6rem;
     text-align: center;
   }

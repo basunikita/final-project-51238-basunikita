@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { navigation } from "next/cache";
 import { resolveSelection } from "@/lib/inventory";
 import { loadInventory } from "@/lib/inventory-server";
+import { ItemIcon } from "../ui/ItemIcon";
 import InventoryScreen from "./InventoryScreen";
 
 function first(value: string | string[] | undefined): string | undefined {
@@ -17,6 +18,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/invent
   if (!inventory.ok) {
     return (
       <section className="window grid justify-items-start gap-3" role="alert">
+        <ItemIcon kind="notebook" className="size-12" decorative />
         <h1 className="m-0 text-2xl">Your stash didn&apos;t open</h1>
         <p className="m-0">{inventory.message}</p>
         <a href="/inventory" className="btn btn-primary">

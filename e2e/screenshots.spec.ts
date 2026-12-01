@@ -53,11 +53,12 @@ test("screenshots", async ({ browser }) => {
   fs.mkdirSync(dir, { recursive: true });
 
   for (const viewport of VIEWPORTS) {
-    const shot = async (page: Page, name: string) => {
+    // A modal dialog covers only the screen, so it's pictured at screen size.
+    const shot = async (page: Page, name: string, fullPage = true) => {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
         path: path.join(dir, `${name}-${viewport.width}.png`),
-        fullPage: true,
+        fullPage,
         animations: "disabled",
       });
     };
@@ -94,6 +95,80 @@ test("screenshots", async ({ browser }) => {
     await placeTab(page, EMPTY_PLACE).click();
     await expect(page.getByText("Nothing here yet")).toBeVisible();
     await shot(page, "empty-place");
+
+    if (SHOTS === "after") await afterShots(page, shot);
     await page.context().close();
   }
 });
+
+// v2 only: the demo items get their starter details, then the new screens.
+async function afterShots(
+  page: Page,
+  shot: (page: Page, name: string, fullPage?: boolean) => Promise<void>,
+) {
+  const rowFor = (name: string) => page.locator("[data-item-id]", { hasText: name });
+  const detailRow = (label: string) =>
+    page.locator(".rows .row", { has: page.locator("dt", { hasText: label }) });
+
+  await placeTab(page, "Bookshelf").click();
+  await rowFor("Mnemosyne A5 Spiral").click();
+  if ((await detailRow("Size").count()) === 0) {
+    for (const item of ITEMS) {
+      await placeTab(page, item.place).click();
+      await rowFor(item.name).click();
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      const name = page.getByRole("combobox", { name: "Name" });
+      await name.fill("");
+      await name.pressSequentially(item.name.slice(0, -1));
+      await page.getByRole("option", { name: new RegExp(`^${item.name}`) }).first().click();
+      if (item.name === "Pilot G2 0.7 Black") await page.getByLabel("How many").fill("3");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(page.locator("#detail-heading")).toHaveText(item.name);
+    }
+  }
+
+  await placeTab(page, "Bookshelf").click();
+  await rowFor("Mnemosyne A5 Spiral").click();
+  await expect(detailRow("Size")).toBeVisible();
+  await shot(page, "list-details");
+
+  await placeTab(page, "Work backpack").click();
+  await rowFor("Pilot G2 0.7 Black").click();
+  await shot(page, "list-pen");
+
+  await page.getByRole("button", { name: "Add item" }).click();
+  await page.getByRole("combobox", { name: "Name" }).fill("pilot g2");
+  await shot(page, "add-suggestions");
+  await page.getByRole("option", { name: /^Pilot G2 0\.7 Black/ }).click();
+  await page.getByRole("button", { name: "Edit details" }).click();
+  await shot(page, "add-form-details");
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  const check = page.getByRole("dialog", { name: "Do I already have this?" });
+  const openCheck = async () => {
+    await page.getByRole("button", { name: "Do I have this?" }).click();
+    await expect(check).toBeVisible();
+  };
+  const pickTile = (kind: string) =>
+    check.locator("label.kind-option").filter({ hasText: new RegExp(`^${kind}$`) }).click();
+  const pickChip = (detail: string, option: string) =>
+    check
+      .getByRole("group", { name: detail })
+      .getByRole("button", { name: option, exact: true })
+      .click();
+
+  await openCheck();
+  await shot(page, "check-empty-type", false);
+  await pickTile("Notebook");
+  await pickChip("Size", "A5");
+  await expect(check.getByRole("list", { name: "What you have like this" })).toBeVisible();
+  await shot(page, "check-result", false);
+  await page.keyboard.press("Escape");
+
+  await openCheck();
+  await pickTile("Highlighter");
+  await pickChip("Colour", "Purple");
+  await expect(check.getByText("Nothing like this yet.")).toBeVisible();
+  await shot(page, "check-nothing", false);
+  await page.keyboard.press("Escape");
+}
