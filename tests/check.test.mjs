@@ -130,3 +130,12 @@ test("with no type and no name, the shop check finds nothing", () => {
 test("the add form's line still needs the whole name", () => {
   assert.deepEqual(q("notebook", "mnemosyne spiral", {}).matches, []);
 });
+
+test("in the shop check, a name of only type words means the type, or the detail it names", () => {
+  const notebooks = shop("notebook", "notebook");
+  assert.deepEqual(notebooks.matches.map((i) => i.id), [1, 3, 2]);
+  assert.equal(countLine("notebook", notebooks.count, notebooks.broad), "You have 3 notebooks");
+  assert.deepEqual(shop("pen", "pen").matches.map((i) => i.id), [5]);
+  assert.deepEqual(shop("pen", "gel pen").matches.map((i) => i.id), [5]);
+  assert.deepEqual(shop("notebook", "spiral notebook").matches.map((i) => i.id), [1]);
+});

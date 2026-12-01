@@ -112,6 +112,13 @@ yet." while two were on the shelf. The check now matches a name the way people t
 Its details are tucked away so the answer stays in view on a phone, and the "like this"
 line explains what Add and Save each do.
 
+Last, a fresh code review of all of v2 found four more things a person could hit, all
+fixed with a test that failed first:
+- "Add 1 to that one" ignored an invalid How many.
+- Typing only "gel pen" or "notebook" in the check said "Nothing like this yet."
+- A type guessed from part of a word stuck. "Pen" inside "Pentel" hid a Pentel pencil.
+- Adding a place while editing threw away the edit.
+
 ## Security
 
 [security-pass.md](security-pass.md) covers:

@@ -14,7 +14,7 @@ All of `lib/` is plain TypeScript, tested directly by `npm test`.
 - `lib/inventory.ts`: the types and states, the detail lists (`DETAILS`), and every check the server runs on input.
 - `lib/products.ts`: the starter list of known products that autocomplete suggests.
 - `lib/suggest.ts`: suggestions (your own items first, merged with known products) and guessing the type from a name.
-- `lib/check.ts`: "Do I already have this?". One matching rule serves both the header check and the add form's line, and the same file decides which item "Add N to that one" raises.
+- `lib/check.ts`: "Do I already have this?" for both the header check and the add form's line. The form compares whole names. The header check reads a name the way it's typed: word starts, optional type words, and every type when none is picked. The same file decides which item "Add N to that one" raises.
 - `lib/icon-colours.ts`: a pen's ink colour and a highlighter's colour for their icons.
 
 ## Data model

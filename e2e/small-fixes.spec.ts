@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addItem, addPlace, signedInPage } from "./helpers";
+import { addItem, addPlace, placeTab, signedInPage } from "./helpers";
 
 test("clicking another item with unsaved changes asks first", async ({ browser }) => {
   const stamp = Date.now();
@@ -64,4 +64,23 @@ test("after the session ends, Sign in again opens in a new tab", async ({ browse
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(a.getByLabel("Name", { exact: true })).toHaveValue(`Typed ${stamp}`);
+});
+
+test("adding a place while a form has unsaved changes keeps the form", async ({ browser }) => {
+  const stamp = Date.now();
+  const a = await signedInPage(browser, "A");
+  await addPlace(a, `Keep form ${stamp}`);
+  const itemId = await addItem(a, `Kept ${stamp}`);
+  await a.locator(`[data-item-id="${itemId}"]`).click();
+  await a.getByRole("button", { name: "Edit", exact: true }).click();
+  const name = a.getByLabel("Name", { exact: true });
+  await name.fill(`Kept changed ${stamp}`);
+
+  await a.getByRole("button", { name: "Add a place" }).click();
+  await a.getByLabel("Name the new place").fill(`Drawer ${stamp}`);
+  await a.getByRole("button", { name: "Add place" }).click();
+  await expect(placeTab(a, `Drawer ${stamp}`)).toBeVisible();
+
+  await expect(name).toHaveValue(`Kept changed ${stamp}`);
+  await expect(a.getByLabel("Place").locator("option", { hasText: `Drawer ${stamp}` })).toHaveCount(1);
 });

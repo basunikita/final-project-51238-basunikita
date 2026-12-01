@@ -107,11 +107,12 @@ function CheckPanel({
     setDetails((current) => detailsForKind(next, current));
   }
 
+  // The guess comes from the whole name each time, so "pen" on the way to
+  // "Pentel" doesn't stick, and no type word means no type: then the name
+  // is looked up across every type.
   function changeName(next: string) {
     setName(next);
-    if (kindChosen) return;
-    const guess = guessKind(next);
-    if (guess !== null && guess !== kind) chooseKind(guess);
+    if (!kindChosen) setKind(guessKind(next));
   }
 
   function pickSuggestion(suggestion: Suggestion) {
@@ -125,8 +126,9 @@ function CheckPanel({
   // A name alone is enough to answer: in a shop people type it their own way
   // and may not pick a type.
   const asked = kind !== null || normaliseName(name) !== "";
+  const kindDetails = kind === null ? {} : detailsForKind(kind, details);
   const result = asked
-    ? checkStash(items, places, { kind, name, details, nameMatch: "words" })
+    ? checkStash(items, places, { kind, name, details: kindDetails, nameMatch: "words" })
     : null;
 
   let status;

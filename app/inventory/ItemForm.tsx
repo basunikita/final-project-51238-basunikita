@@ -96,26 +96,34 @@ export function ItemForm({
     setDetails((current) => detailsForKind(next, current));
   }
 
+  // The guess comes from the whole name each time, so "pen" on the way to
+  // "Pentel" doesn't stick. Details aren't dropped on a guess; only the
+  // current type's are used.
   function changeName(next: string) {
     setName(next);
-    if (kindChosen) return;
-    const guess = guessKind(next);
-    if (guess !== null && guess !== kind) chooseKind(guess);
+    if (!kindChosen) setKind(guessKind(next) ?? "notebook");
   }
 
   // What you already have like this one. The item being edited doesn't count.
-  const likeThis = checkStash(items, places, { kind, name, details }, item?.id);
-  const asked = normaliseName(name) !== "" || Object.keys(details).length > 0;
+  const kindDetails = detailsForKind(kind, details);
+  const likeThis = checkStash(items, places, { kind, name, details: kindDetails }, item?.id);
+  const asked = normaliseName(name) !== "" || Object.keys(kindDetails).length > 0;
   const line = asked && likeThis.count > 0 ? formLine(likeThis) : null;
   const typedQuantity = checkQuantity(quantity);
   const by = typedQuantity.ok ? typedQuantity.value : 1;
   const target =
     item === null && line !== null
-      ? addToTarget(items, placeId, { kind, name, state, details }, by)
+      ? addToTarget(items, placeId, { kind, name, state, details: kindDetails }, by)
       : null;
 
   async function addToExisting() {
     if (busy.current || target === null) return;
+    // How many is checked here too, so an invalid count never adds 1 by default.
+    if (!typedQuantity.ok) {
+      setQuantityError(typedQuantity.message);
+      return;
+    }
+    setQuantityError("");
     busy.current = true;
     setPending(true);
     setError("");
@@ -253,7 +261,9 @@ export function ItemForm({
 
         <LikeThisLine
           line={line}
-          addLabel={target ? `Add ${by} to that one` : null}
+          addLabel={
+            target === null ? null : typedQuantity.ok ? `Add ${by} to that one` : "Add to that one"
+          }
           pending={pending}
           onAdd={addToExisting}
         />

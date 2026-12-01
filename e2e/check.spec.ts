@@ -150,3 +150,37 @@ test("the check finds what you have from a name typed your own way", async ({ br
   await expect(dialog.getByRole("radio", { checked: true })).toHaveCount(0);
   await expect(thisPlace).toBeVisible();
 });
+
+test("a How many outside 1 to 99 is refused when adding to one you have", async ({ browser }) => {
+  const a = await signedInPage(browser, "A");
+  await placeWithOnePilot(a);
+  const howMany = a.getByLabel("How many");
+  for (const value of ["0", "100", "2.5", ""]) {
+    await howMany.fill(value);
+    await a.getByRole("button", { name: /to that one$/ }).click();
+    await expect(a.getByText("Pick how many, from 1 to 99."), `How many "${value}"`).toBeVisible();
+  }
+  await a.reload();
+  await expect(a.locator("[data-item-id]")).toHaveCount(1);
+  await expect(a.locator("[data-item-id]")).not.toContainText("×");
+});
+
+test("typing a name key by key doesn't get stuck on a type word inside it", async ({ browser }) => {
+  const a = await signedInPage(browser, "A");
+  const place = `Keyed ${Date.now()}`;
+  await addPlace(a, place);
+  await startAddingSuggestion(a, "pentel p2", "Pentel P205");
+  await a.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(a.locator("[data-item-id]")).toHaveCount(1);
+
+  // In the add form, "pen" in "Pentel" mustn't leave the type on Pen.
+  await a.getByRole("button", { name: "Add item" }).click();
+  await a.getByRole("combobox", { name: "Name" }).pressSequentially("pentel p205");
+  await expect(a.getByRole("radio", { name: "Pen", exact: true })).not.toBeChecked();
+  await a.getByRole("button", { name: "Cancel" }).click();
+
+  await openCheck(a);
+  const dialog = checkDialog(a);
+  await dialog.getByRole("combobox", { name: "Name" }).pressSequentially("pentel p205");
+  await expect(dialog.getByRole("button", { name: new RegExp(place) })).toBeVisible();
+});

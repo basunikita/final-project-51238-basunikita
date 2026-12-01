@@ -1,4 +1,5 @@
 import {
+  DETAILS,
   type Details,
   type Item,
   type ItemState,
@@ -36,11 +37,30 @@ export type CheckResult = {
 
 // Same type, and either the same name or every detail asked for. A bare name
 // matches only that name; nothing at all matches the whole type.
-function sameName(itemName: string, query: CheckQuery): boolean {
-  if (query.nameMatch !== "words") return normaliseName(itemName) === normaliseName(query.name);
+// The shop check reads the name the way it's typed. Type words ("gel pen",
+// "spiral notebook") aren't part of the name. A name of nothing but type
+// words means the type itself, plus any detail one of them names ("gel" is
+// a pen type, "spiral" a binding).
+function readAsTyped(query: CheckQuery): CheckQuery {
+  if (query.nameMatch !== "words") return query;
   const typed = nameWords(query.name);
   const naming = typed.filter((word) => !isTypeWord(word));
-  return startsWords(naming.length > 0 ? naming : typed, itemName);
+  if (naming.length > 0) return { ...query, name: naming.join(" ") };
+  const named: Details = {};
+  if (query.kind !== null) {
+    for (const word of typed) {
+      const spec = DETAILS[query.kind].find((candidate) =>
+        candidate.options.some((option) => option.value === word),
+      );
+      if (spec) named[spec.key] = word;
+    }
+  }
+  return { ...query, name: "", details: { ...named, ...query.details } };
+}
+
+function sameName(itemName: string, query: CheckQuery): boolean {
+  if (query.nameMatch !== "words") return normaliseName(itemName) === normaliseName(query.name);
+  return startsWords(nameWords(query.name), itemName);
 }
 
 function isLike(item: Item, query: CheckQuery): boolean {
@@ -72,8 +92,9 @@ export function checkStash(
   query: CheckQuery,
   exceptId?: number,
 ): CheckResult {
+  const asked = readAsTyped(query);
   const likes = inTabOrder(
-    items.filter((item) => item.id !== exceptId && isLike(item, query)),
+    items.filter((item) => item.id !== exceptId && isLike(item, asked)),
     places,
   );
   const matches = likes.filter((item) => item.state !== "used_up");
@@ -84,7 +105,7 @@ export function checkStash(
     count: matches.reduce((sum, item) => sum + item.quantity, 0),
     places: countByPlace(matches, places),
     usedUpPlaces: countByPlace(usedUp, places),
-    broad: normaliseName(query.name) === "" && Object.keys(query.details).length === 0,
+    broad: normaliseName(asked.name) === "" && Object.keys(asked.details).length === 0,
   };
 }
 

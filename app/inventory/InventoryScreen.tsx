@@ -146,6 +146,12 @@ export default function InventoryScreen({
     const result = await addPlace(name);
     if (!result.ok) return result;
     setPlaces((current) => [...current, result.place]);
+    // With a form open, stay with it: the new place shows up in its Place
+    // list, and nothing typed is thrown away.
+    if (editor !== null) {
+      announce(`Added ${result.place.name}.`);
+      return { ok: true };
+    }
     setPlaceId(result.place.id);
     setItemId(null);
     setEditor(null);
