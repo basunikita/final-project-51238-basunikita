@@ -57,3 +57,33 @@ test("on a phone nothing on the overview scrolls sideways", async ({ browser }) 
   const sideways = await page.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth);
   expect(sideways).toBe(0);
 });
+
+// WCAG AA: small text needs 4.5:1 against its background.
+test("every field's count line is readable on its colour", async ({ browser }) => {
+  const page = await signedInPage(browser, "C");
+  await page.goto("/inventory");
+  await expect(page.locator(".place-field").first()).toBeVisible();
+  const ratios = await page.locator(".place-field").evaluateAll((fields) => {
+    const luminance = (css: string) => {
+      const [r, g, b] = (css.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map((v) => {
+        const c = Number(v) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return fields.map((field) => {
+      const count = field.querySelector(".place-field-count");
+      const text = luminance(getComputedStyle(count as Element).color);
+      const back = luminance(getComputedStyle(field).backgroundColor);
+      return (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
+    });
+  });
+  for (const ratio of ratios) expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test("on a phone, All places is big enough to tap", async ({ browser }) => {
+  const page = await signedInPage(browser, "A", { viewport: { width: 390, height: 844 } });
+  await addPlace(page, placeName("Overview tray"));
+  const back = await page.getByRole("button", { name: "All places" }).boundingBox();
+  expect(back?.height ?? 0).toBeGreaterThanOrEqual(24);
+});
