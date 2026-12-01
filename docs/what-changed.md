@@ -137,7 +137,11 @@ colour.
 |---|---|
 | ![the overview on a laptop](screenshots/after/overview-1440.png) | ![the overview on a phone](screenshots/after/overview-390.png) |
 
-Choosing a place's container yourself, and the zoom between the two screens, come later.
+- **Change look,** in a place's ⋯ menu, picks its drawing (backpack, desk, shelf, pouch
+  or box) and its colour (six to choose from). The band shows each choice as you make it,
+  and Save keeps it for every device.
+
+The zoom between the two screens comes later.
 
 ## The design pass
 

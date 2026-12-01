@@ -198,6 +198,13 @@ checks are only there to help the person.
 - **No raw HTML:** item names, place names and suggestions are shown through React,
   which escapes them. Nothing uses `dangerouslySetInnerHTML`.
 
+**Change look** (December 1) takes a place's drawing and colour.
+- `changePlaceLook` checks the session.
+- `checkPlaceLook` (`lib/places.ts`) accepts only the five drawings and six colours, and
+  the database checks the same lists (`20261201160000_add_place_look.sql`).
+- It updates only those two columns. Row-level security's existing update policy keeps
+  each person to their own places.
+
 **Add from photo** takes three new kinds of input:
 - **The photo:** it must be a non-empty `image/` file of at most 3 MB, checked from the
   request's `Content-Length` and again after parsing.

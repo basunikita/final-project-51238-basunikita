@@ -25,6 +25,7 @@ The core task: create the places your stationery lives, log which items are wher
 3. **Browse.**
    - The main screen shows every place at once, as a field of colour with its container drawn (a backpack, a desk, a shelf, a pouch or a box, guessed from the place's name), its count and the first few items in it.
    - Picking a place opens it. Inside, the other places sit in a strip along the top, one tap away, and "All places" goes back.
+   - **Change look**, in a place's ⋯ menu, picks its drawing and colour yourself, and it's saved for every device.
    - Each place lists its items, and hovering over or picking one shows it large in the inspect panel, like a video-game inventory, with its details.
    - Unused items wear a NEW badge and say how long they've been waiting.
 4. **Check before you buy.**

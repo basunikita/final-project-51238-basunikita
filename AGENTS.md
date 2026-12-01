@@ -39,6 +39,8 @@ Two tables. `user_id` is the Clerk user ID from the session token. The app never
 | `user_id` | `text not null default (auth.jwt() ->> 'sub')` | whose place it is |
 | `name` | `text not null` | trimmed, 1 to 40 characters, unique per person ignoring case |
 | `created_at` | `timestamptz not null default now()` | tabs are ordered by this |
+| `art` | `text`, null or one of `backpack`, `desk`, `shelf`, `pouch`, `box` | the drawing chosen with Change look; null means guess it from the name (`lib/places.ts`) |
+| `colour` | `text`, null or one of `blush`, `butter`, `mint`, `lilac`, `sand`, `sky` | the colour chosen with Change look; null means the drawing's own colour |
 
 **`items`**: one row per stationery item.
 
