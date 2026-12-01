@@ -159,11 +159,20 @@ async function afterShots(
 
   await openCheck();
   await shot(page, "check-empty-type", false);
+  // The shop path: type a few letters and pick the suggestion.
+  await check.getByRole("combobox", { name: "Name" }).fill("mnemo");
+  await check.getByRole("option", { name: /^Mnemosyne A5 Spiral/ }).click();
+  await expect(check.getByRole("list", { name: "What you have like this" })).toBeVisible();
+  await shot(page, "check-result", false);
+  await page.keyboard.press("Escape");
+
+  // Narrowing by details instead.
+  await openCheck();
   await pickTile("Notebook");
   await check.getByRole("button", { name: "Edit details" }).click();
   await pickChip("Size", "A5");
   await expect(check.getByRole("list", { name: "What you have like this" })).toBeVisible();
-  await shot(page, "check-result", false);
+  await shot(page, "check-details", false);
   await page.keyboard.press("Escape");
 
   await openCheck();

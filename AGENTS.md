@@ -1,9 +1,21 @@
 # Stationery Inventory
 
-An inventory for a stationery stash. You name the places your stationery lives, log each item with its type, place and state, and browse your places as tabs in a cozy video-game inventory screen. This is the final project for MPCS 51238. The project proposal is a static page at `public/proposal/index.html`, served at `/proposal`.
+An inventory for a stationery stash. You name the places your stationery lives, log each item with its type, details, place, state and how many, and browse your places as tabs in a cozy video-game inventory screen. "Do I have this?" checks the stash before you buy. This is the final project for MPCS 51238. The project proposal is a static page at `public/proposal/index.html`, served at `/proposal`.
 
-- Design: [docs/superpowers/specs/2026-11-16-stationery-inventory-v1-design.md](docs/superpowers/specs/2026-11-16-stationery-inventory-v1-design.md)
-- Build plan: [docs/superpowers/plans/2026-11-16-stationery-inventory-v1.md](docs/superpowers/plans/2026-11-16-stationery-inventory-v1.md)
+- v1 design: [docs/superpowers/specs/2026-11-16-stationery-inventory-v1-design.md](docs/superpowers/specs/2026-11-16-stationery-inventory-v1-design.md)
+- v1 build plan: [docs/superpowers/plans/2026-11-16-stationery-inventory-v1.md](docs/superpowers/plans/2026-11-16-stationery-inventory-v1.md)
+- v2 design: [docs/superpowers/specs/2026-11-30-stationery-inventory-v2-design.md](docs/superpowers/specs/2026-11-30-stationery-inventory-v2-design.md)
+- v2 build plan: [docs/superpowers/plans/2026-11-30-stationery-inventory-v2.md](docs/superpowers/plans/2026-11-30-stationery-inventory-v2.md)
+
+## Where the logic lives
+
+All of `lib/` is plain TypeScript, tested directly by `npm test`.
+
+- `lib/inventory.ts`: the types and states, the detail lists (`DETAILS`), and every check the server runs on input.
+- `lib/products.ts`: the starter list of known products that autocomplete suggests.
+- `lib/suggest.ts`: suggestions (your own items first, merged with known products) and guessing the type from a name.
+- `lib/check.ts`: "Do I already have this?". One matching rule serves both the header check and the add form's line, and the same file decides which item "Add N to that one" raises.
+- `lib/icon-colours.ts`: a pen's ink colour and a highlighter's colour for their icons.
 
 ## Data model
 
