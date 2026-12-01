@@ -16,6 +16,16 @@ All of `lib/` is plain TypeScript, tested directly by `npm test`.
 - `lib/suggest.ts`: suggestions (your own items first, merged with known products) and guessing the type from a name.
 - `lib/check.ts`: "Do I already have this?" for both the header check and the add form's line. The form compares whole names. The header check reads a name the way it's typed: word starts, optional type words, and every type when none is picked. The same file decides which item "Add N to that one" raises.
 - `lib/icon-colours.ts`: a pen's ink colour and a highlighter's colour for their icons.
+- `lib/photo.ts`: Add from photo's rules.
+  - the schema and prompt for Claude's answer, and `cleanFinds`, which checks that answer again
+  - `likeOneHere`, the origin check and the daily limit
+  - `checkFindDrafts` for the save, and the fixed answers the e2e tests use
+- `app/api/photo-read/`: the photo read.
+  - A route handler, not a server action, because a tab's actions run one at a time.
+  - It checks the origin, the session, the size and the count, then calls the Messages API
+    with `fetch` (`reader.ts`).
+  - `E2E_FAKE_PHOTO_READER=1`, set only by `playwright.config.ts`, swaps the model for
+    `fakeFinds`.
 
 ## Data model
 
@@ -44,13 +54,16 @@ Two tables. `user_id` is the Clerk user ID from the session token. The app never
 | `quantity` | `integer not null default 1` | how many of this item, 1 to 99 |
 | `created_at` | `timestamptz not null default now()` | drives "Waiting N days" |
 
-Row-level security is on for both tables. Signed-in people (`authenticated`) can select, insert, update and delete only rows whose `user_id` matches the token's `sub`. An item's insert and update also require that `place_id` is one of that person's own places. Signed-out visitors (`anon`) have no policies and no privileges. `supabase/migrations/*_restrict_inventory_grants.sql` revokes `TRUNCATE`, `REFERENCES` and `TRIGGER`, which row-level security doesn't cover.
+**`photo_reads`**: one row per photo read, so Add from photo can allow 50 per person per rolling 24 hours. Columns are `id`, `user_id` (as above) and `created_at`. People can select and insert only their own rows. There's no update or delete, so a count can't be reset (`supabase/migrations/20261201100000_create_photo_reads.sql`).
+
+Row-level security is on for all three tables. On `places` and `items`, signed-in people (`authenticated`) can select, insert, update and delete only rows whose `user_id` matches the token's `sub`. An item's insert and update also require that `place_id` is one of that person's own places. Signed-out visitors (`anon`) have no policies and no privileges. `supabase/migrations/*_restrict_inventory_grants.sql` revokes `TRUNCATE`, `REFERENCES` and `TRIGGER`, which row-level security doesn't cover.
 
 ## Rules
 
 - **Keys live only in `.env.local`, which the student writes.**
   - Never read, print or search a `.env` file by any means. The deny rule in `.claude/settings.json` blocks the Read tool, and `cat`, `grep`, `head` and the like are just as off-limits.
   - No Supabase secret or service-role key is used anywhere.
+  - `ANTHROPIC_API_KEY` is read only on the server, in `app/api/photo-read/reader.ts`.
 - **Queries on `places` and `items` never filter by `user_id` in code.** Row-level security does that, and the Playwright privacy test only proves something because of it.
 - **Read the docs first.** Before writing Next.js routing, auth gating, server actions or caching code, read the matching guide in `node_modules/next/dist/docs/`.
 - **`/proposal` keeps working.** It is the submitted proposal link.

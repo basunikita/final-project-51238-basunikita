@@ -2,7 +2,8 @@
 
 What I checked, what I found, and what I fixed, following the v2 handout's list.
 Checked on 2026-11-30 against the code at the time of writing and the live Supabase
-project.
+project. Updated on 2026-12-01 for **Add from photo**, the app's first model call, in
+sections 1, 2, 4, 5 and 6.
 
 ## How the app keeps data private
 
@@ -21,11 +22,20 @@ privacy test checks exactly that.
 | `addPlace`, `renamePlace`, `deletePlace` | `signedIn()` first, else "Your session ended" | `app/inventory/actions.ts` |
 | `addItem`, `updateItem`, `deleteItem` | the same | `app/inventory/actions.ts` |
 | `addToItem` (new in v2) | the same | `app/inventory/actions.ts` |
+| `POST /api/photo-read` (Add from photo) | the request's `Origin` must be the app's own host, else 403. Then `auth()`, else 401. Both come before the photo is read, counted or sent anywhere | `app/api/photo-read/route.ts` |
+| `addItems` (Add from photo's save) | `signedIn()` first, else "Your session ended" | `app/inventory/actions.ts` |
 | Signed-out visitors | `proxy.ts` sends them to sign-in. It's for a clean redirect, not the access check, so nothing depends on it | `proxy.ts` |
 
-v2 added no API routes. "Do I already have this?" and the suggestions run in the
-browser, over the stash that was already loaded under row-level security, so they add
-no new way to fetch data.
+"Do I already have this?" and the suggestions run in the browser, over the stash that was
+already loaded under row-level security, so they add no new way to fetch data.
+
+`/api/photo-read` is the app's only API route.
+- **Why it isn't a server action:** Next.js sends a tab's server actions one at a time,
+  and a photo read can take tens of seconds.
+- **The origin check:** a route handler doesn't get a server action's built-in origin
+  check, so it compares `Origin` with the host itself (`sameOrigin` in `lib/photo.ts`).
+  A request without an `Origin` header is refused too. Browsers always send one on a
+  POST from a page.
 
 ## 2. Grants and row-level security on both tables
 
@@ -73,6 +83,16 @@ with checks: `details` must be a JSON object of at most 2 KB, and `quantity` mus
 to 99. It changes no grants or policies. The existing update policy covers the new
 columns, because policies apply to whole rows.
 
+**Add from photo's table** (`20261201100000_create_photo_reads.sql`): `photo_reads`
+holds one row per photo read: `id`, `user_id` (from the token's `sub`) and `created_at`.
+It's what the daily limit counts.
+- **Policies:** "People can read their own photo reads" (select) and "People can record
+  their own photo reads" (insert), both for `authenticated` on the same `sub` check.
+- **No update or delete policy, and those grants are revoked,** so no one can remove a
+  read to reset their count.
+- **Grants:** `anon` gets nothing. `authenticated` loses TRUNCATE, REFERENCES and TRIGGER,
+  as on the other tables, plus UPDATE and DELETE.
+
 **Tested:** `e2e/privacy.spec.ts` signs in two test users in separate browsers and
 checks that neither sees the other's places or items, even with the other's IDs in the
 URL. It passes against the live site with the rest of the e2e tests.
@@ -93,9 +113,33 @@ URL. It passes against the live site with the rest of the e2e tests.
 
 ## 4. Rate limits and token caps
 
-The app calls no AI model or other paid API, so there's nothing to rate-limit or cap.
-Photo recognition was the one idea that would have called a model, and it was left for
-after v2.
+Until December 1 the app called no model. **Add from photo** sends each photo to Claude
+(`claude-opus-5-5`) through Anthropic's Messages API, so it has these limits:
+
+- **Rate limit:** 50 photo reads per person per rolling 24 hours.
+  - The route counts the person's rows in `photo_reads` and refuses at 50, with "That's
+    50 photos today". Otherwise it records the read before calling the model, so failed
+    reads count too.
+  - Two reads sent at the same moment could both get through at 49. The spending limit
+    below is the backstop.
+- **Token cap:**
+  - The answer is capped at `max_tokens: 8000`, at effort `low`.
+  - The input is bounded by the photo. The browser shrinks it to at most 2000 px on the
+    long edge, and the route refuses one over 3 MB. Claude reads an image of that size
+    as at most about 4,800 tokens.
+  - At most 30 finds are kept.
+- **Time:** the route stops waiting for the model after 45 seconds. Cancel in the
+  browser aborts the request.
+- **Spending limit:** Nikita sets a monthly limit in Anthropic's console before the link
+  is shared, as the handout asks.
+- **Cost:** about 4 to 8 cents a photo (an estimate), so at most about $4 a person a day.
+- **The key:**
+  - `ANTHROPIC_API_KEY` is read only by the server (`app/api/photo-read/reader.ts`) and
+    has no `NEXT_PUBLIC_` prefix, so it's never in the browser's code.
+  - Nikita writes it into `.env.local` and Vercel themself.
+  - Error logs record the API's status and the start of its error text, never the key.
+- **The photo isn't kept.** It goes to Anthropic for that one request, and the app
+  stores nothing of it.
 
 ## 5. What v2 added that takes input, and how it's checked
 
@@ -117,6 +161,29 @@ checks are only there to help the person.
   so `id` and `user_id` can't be slipped in.
 - **No raw HTML:** item names, place names and suggestions are shown through React,
   which escapes them. Nothing uses `dangerouslySetInnerHTML`.
+
+**Add from photo** takes three new kinds of input:
+- **The photo:** it must be a non-empty `image/` file of at most 3 MB, checked from the
+  request's `Content-Length` and again after parsing.
+- **The model's answer:**
+  - It's treated like input from an attacker, since a photo could contain text written
+    to steer the model.
+  - Structured output limits it to the four types and to detail values from `DETAILS`.
+    Then `cleanFinds` (`lib/photo.ts`) checks it again on the server: names with
+    `checkItemName`, details with `detailsForKind`, How many outside 1 to 99 set to 1,
+    and at most 30 finds.
+  - The answer is only shown in a list to check. Nothing is saved until the person
+    presses Add.
+- **What the browser sends back to save:** `addItems` runs every row through
+  `checkFindDrafts`, which uses the same `checkItemInput` as the add form. It refuses an
+  empty list or more than 30 rows. The rows go in as one insert, with row-level security
+  checking each place, so a tampered row saves nothing at all.
+
+**The test-only switch:** `E2E_FAKE_PHOTO_READER=1` is set only in Playwright's
+web-server environment, never on Vercel. It replaces the model with a fixed answer and
+counts reads in memory. If it were ever set in production, no model would be called, so
+there would be no cost. The origin and sign-in checks still run, and the fixed answer
+goes through the same checks.
 
 ## 6. Fresh-session review
 

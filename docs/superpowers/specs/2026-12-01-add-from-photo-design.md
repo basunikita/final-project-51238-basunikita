@@ -173,7 +173,7 @@ These would make it a failure even if it works:
 
 - **Signed-in people only,** checked in the route handler, as every action does.
 - **50 photo reads per person per rolling 24 hours,** with no exceptions.
-  - My call. Nikita demos from her own account, so her live test, her practice and every demo at
+  - My call. Nikita demos from their own account, so their live test, their practice and every demo at
     the fair share one count. 20 could run out mid-fair; 50 shouldn't.
   - They're counted in a new table, `photo_reads` (`id`, `user_id` defaulting to the token's
     `sub`, `created_at`).

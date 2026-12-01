@@ -182,4 +182,55 @@ async function afterShots(
   await expect(check.getByText("Nothing like this yet.")).toBeVisible();
   await shot(page, "check-nothing", false);
   await page.keyboard.press("Escape");
+
+  // Add from photo answers from the server's fake reader, so only on a local run.
+  if (process.env.E2E_BASE_URL) return;
+  const photo = page.getByRole("dialog", { name: "From your photo" });
+  const pickPhoto = async (name: string, buffer: Buffer) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Add from photo" }).click();
+    await (await chooser).setFiles({ name, mimeType: "image/jpeg", buffer });
+  };
+  await placeTab(page, "Bookshelf").click();
+  await pickPhoto("desk.jpg", await deskPhoto(page));
+  await expect(photo.getByText("Found 5 things")).toBeVisible();
+  await shot(page, "photo-found", false);
+  await page.keyboard.press("Escape");
+  await pickPhoto("broken.jpg", Buffer.from("not an image"));
+  await expect(photo.getByText("Couldn't read that photo. Try again.")).toBeVisible();
+  await shot(page, "photo-unreadable", false);
+  await page.keyboard.press("Escape");
+}
+
+// A drawing of a desk with a notebook, pens, a highlighter and a pencil, so
+// the dialog's thumbnail looks like a photo of stationery.
+async function deskPhoto(page: Page): Promise<Buffer> {
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 400;
+    const c = canvas.getContext("2d");
+    if (!c) return "";
+    const bar = (x: number, y: number, w: number, h: number, angle: number, colour: string) => {
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+      c.fillStyle = colour;
+      c.beginPath();
+      c.roundRect(0, 0, w, h, Math.min(h / 2, 12));
+      c.fill();
+      c.restore();
+    };
+    c.fillStyle = "#d8b38a";
+    c.fillRect(0, 0, 640, 400);
+    bar(90, 90, 200, 256, -0.14, "#3e4a6b");
+    bar(150, 110, 92, 36, -0.14, "#f3efe6");
+    bar(310, 130, 250, 20, 0.38, "#2b2b2b");
+    bar(300, 170, 250, 20, 0.38, "#2b2b2b");
+    bar(300, 40, 240, 16, 0.07, "#2f6fd0");
+    bar(360, 290, 220, 44, -0.25, "#f7e14b");
+    bar(300, 362, 280, 16, 0, "#7a7a7a");
+    return canvas.toDataURL("image/jpeg", 0.85);
+  });
+  return Buffer.from(dataUrl.split(",")[1], "base64");
 }

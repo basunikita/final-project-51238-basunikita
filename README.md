@@ -21,6 +21,7 @@ The core task: create the places your stationery lives, log which items are wher
    - As you type the name, known products and your own items are suggested. Picking one fills in the type and details.
    - **Details** (size and ruling for a notebook, tip and ink colour for a pen, and so on) are optional, tucked behind Edit.
    - Adding an item files it into the tab you're on.
+   - **Add from photo:** take or pick a photo, and Claude lists the stationery in it. You untick wrong guesses, set How many and pick the place, then add them all at once. Nothing is saved until you press Add.
 3. **Browse.**
    - Places are tabs with item counts.
    - Each tab lists its items, and hovering over or picking one shows it large in the inspect panel, like a video-game inventory, with its details.
@@ -37,7 +38,8 @@ You can also add places from the "+" tab, rename or delete an empty place, edit 
 Every person's places and items are private.
 
 - **Accounts** are Clerk's.
-- **Data** lives in two Supabase tables, `places` and `items`, with row-level security.
+- **Data** lives in Supabase tables with row-level security: `places`, `items`, and `photo_reads`, which counts photo reads for the daily limit.
+- **Photos** go to Anthropic's API for that one read and aren't kept. Each person can read 50 a day.
 - **What you can touch:** a signed-in person can read and change only rows whose `user_id` matches their Clerk session token, and an item can only be filed into one of their own places. Signed-out visitors get nothing.
 - **No `user_id` in the code:** the app never sends one and never filters by one; the database does it.
 - **Tested:** `e2e/privacy.spec.ts` signs in two test users and checks that neither can see the other's places or items, even by putting the other's IDs in the URL.
@@ -48,15 +50,15 @@ The full security pass is in [docs/security-pass.md](docs/security-pass.md), and
 
 You need a Clerk app and a Supabase project connected to each other (Clerk as a third-party auth provider in Supabase).
 
-1. Write `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. For the e2e tests, also add `E2E_USER_A_EMAIL` and `E2E_USER_B_EMAIL`, two Clerk test users. `E2E_USER_C_EMAIL` is a third, with a tidy stash, used only for screenshots.
+1. Write `.env.local` with `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, plus `ANTHROPIC_API_KEY` for Add from photo. For the e2e tests, also add `E2E_USER_A_EMAIL` and `E2E_USER_B_EMAIL`, two Clerk test users. `E2E_USER_C_EMAIL` is a third, with a tidy stash, used for screenshots and for Add from photo's daily-limit tests, which add nothing to it.
 2. Run the files in `supabase/migrations/` in order, in the Supabase SQL editor.
 3. `npm install`, then `npm run build` and `npm start`.
 
 **Checks:**
 - `npm test`: details, matching, suggestions and the other inventory logic.
 - `npm run lint`
-- `npm run e2e`: Playwright. It covers privacy, details and How many, autocomplete, the check and "Add 1 to that one", the small fixes, and phone width.
-- `E2E_BASE_URL=https://final-project-51238-basunikita.vercel.app npm run e2e` runs the same tests against the live site.
+- `npm run e2e`: Playwright. It covers privacy, details and How many, autocomplete, the check and "Add 1 to that one", the small fixes, phone width, and Add from photo. For Add from photo, a fixed answer stands in for Claude, so the tests cost nothing.
+- `E2E_BASE_URL=https://final-project-51238-basunikita.vercel.app npm run e2e` runs the same tests against the live site, except Add from photo's, which would call the real model.
 
 ## Built with
 

@@ -34,9 +34,27 @@ My notes from Isha's test, as I wrote them, and what v2 does about each.
 > it would also be nice to add a feature where we take pictures of products and then can
 > recognize what products are in the picture and put them all in an environment
 
-**Not in v2.** It needs the known-product list first, to match what the camera sees.
-It would also mean calling a vision model, with the cost limits and rate limiting that
-brings. The product list now exists, so this is the first thing I'd try next.
+**Add from photo, added on the morning of the fair.** It needed the known-product list
+first, to match what the camera sees, so it came after the rest of v2.
+- **Add from photo** sits next to Add item in each place. Take or pick a photo, and Claude
+  reads it, with the four types, their details and the 50 known products to choose from.
+- **What it found is a checklist, not saved yet.** You untick wrong guesses, set How many
+  and pick the place, then **Add 4 to Bookshelf** saves them all at once.
+- **Guesses it isn't sure of start unticked,** marked "Not sure which". So do finds that
+  look like something already in that place ("Like one here: Mnemosyne A5 Spiral"),
+  because a photo of a shelf mostly shows things you've logged.
+- **It's the app's first model call,** so it has a limit of 50 photos a day per person, a
+  token cap and a spending limit (see [security-pass.md](security-pass.md)).
+
+I didn't let it save straight into the list, because I couldn't measure how accurate it
+is before the fair. The checklist works however accurate it turns out to be.
+
+| Found in a photo (phone) | The same on a laptop |
+|---|---|
+| ![Add from photo on a phone](screenshots/after/photo-found-390.png) | ![Add from photo on a laptop](screenshots/after/photo-found-1440.png) |
+
+The pictures use a drawn desk and the fixed answer the tests use. The live site sends the
+real photo to Claude.
 
 > adding attributes like color/size for pen or ruling/size for notebook would be good
 
@@ -125,13 +143,14 @@ fixed with a test that failed first:
 - the signed-in checks on every data path
 - grants and row-level security on both tables, as they are in the live database
 - keys and the deny rule
-- why no rate limit is needed (there are no model calls)
-- the checks on v2's new inputs
+- Add from photo's model call: its daily limit, token cap, spending limit and key
+- the checks on v2's new inputs, including the model's answer
 - a fresh-session review, which found no high-confidence vulnerabilities
 
 ## What I left out, and why
 
-- **Recognising products from a photo:** see above.
+- **Measuring how accurate Add from photo is,** with a set of my own photos to test it
+  on. That's what would decide whether it could ever skip the checklist.
 - **Feel ratings, illustrated places and the bag-opening animation:** these were in my v2
   plan. With one day to build, I put Isha's asks and "Do I already have this?" first,
   because those are what the fair demo shows.

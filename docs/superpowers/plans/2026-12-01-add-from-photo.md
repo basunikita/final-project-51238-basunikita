@@ -472,7 +472,7 @@ git commit -m "Photo: Add from photo dialog"
 
 - [ ] **Step 1: Confirm Nikita has run the migration, set the key in Vercel and set the spending limit**
 
-These are all hers. Wait for her word on each, without checking any `.env` file.
+These are all Nikita's. Wait for their word on each, without checking any `.env` file.
 
 - [ ] **Step 2: Push, and wait for the deploy**
 
