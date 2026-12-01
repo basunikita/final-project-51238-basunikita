@@ -4,11 +4,11 @@ import {
   FAKE_DAILY_LIMIT,
   type Find,
   fakeFinds,
-  limitReached,
   PHOTO_DAILY_LIMIT,
   PHOTO_MAX_BYTES,
   type ReadAnswer,
   type ReadProblem,
+  readAllowed,
   sameOrigin,
 } from "@/lib/photo";
 import { createServerSupabase } from "@/lib/supabase-server";
@@ -48,17 +48,22 @@ function problem(which: ReadProblem): Response {
   return answer({ ok: false, problem: which }, STATUS[which]);
 }
 
-// Counts the person's reads in the last 24 hours and records this one.
-// Two reads at the same moment could both get through at 49; the spending
-// limit set with Anthropic is the backstop.
+// Records this read, then counts the person's reads in the last 24 hours.
+// Recording first means reads sent at the same moment each see the others,
+// so a burst of them can't all slip under the limit. Refused attempts count
+// too, which only affects someone who keeps trying after "That's 50".
 async function recordRead(userId: string): Promise<"ok" | "limit" | "error"> {
   if (fakeMode()) {
-    const count = fakeCounts.get(userId) ?? 0;
-    if (limitReached(count, FAKE_DAILY_LIMIT)) return "limit";
-    fakeCounts.set(userId, count + 1);
-    return "ok";
+    const count = (fakeCounts.get(userId) ?? 0) + 1;
+    fakeCounts.set(userId, count);
+    return readAllowed(count, FAKE_DAILY_LIMIT) ? "ok" : "limit";
   }
   const supabase = await createServerSupabase();
+  const { error: insertError } = await supabase.from("photo_reads").insert({ created_at: new Date().toISOString() });
+  if (insertError) {
+    console.error("photo_reads insert failed:", insertError.code, insertError.message);
+    return "error";
+  }
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { count, error } = await supabase
     .from("photo_reads")
@@ -68,13 +73,7 @@ async function recordRead(userId: string): Promise<"ok" | "limit" | "error"> {
     console.error("photo_reads count failed:", error?.code, error?.message);
     return "error";
   }
-  if (limitReached(count, PHOTO_DAILY_LIMIT)) return "limit";
-  const { error: insertError } = await supabase.from("photo_reads").insert({ created_at: new Date().toISOString() });
-  if (insertError) {
-    console.error("photo_reads insert failed:", insertError.code, insertError.message);
-    return "error";
-  }
-  return "ok";
+  return readAllowed(count, PHOTO_DAILY_LIMIT) ? "ok" : "limit";
 }
 
 export async function POST(request: Request): Promise<Response> {

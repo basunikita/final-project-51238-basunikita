@@ -117,11 +117,13 @@ Until December 1 the app called no model. **Add from photo** sends each photo to
 (`claude-opus-5-5`) through Anthropic's Messages API, so it has these limits:
 
 - **Rate limit:** 50 photo reads per person per rolling 24 hours.
-  - The route counts the person's rows in `photo_reads` and refuses at 50, with "That's
-    50 photos today". Otherwise it records the read before calling the model, so failed
-    reads count too.
-  - Two reads sent at the same moment could both get through at 49. The spending limit
-    below is the backstop.
+  - The route records the read in `photo_reads` first, then counts the person's rows from
+    the last 24 hours. Past 50 it refuses with "That's 50 photos today", before the model
+    is called.
+  - Recording first means reads sent at the same moment each see the others, so a burst of
+    them can't all slip under the limit. The fresh review found that the first version
+    counted before recording, which a script could race (section 6).
+  - Failed and refused reads count too.
 - **Token cap:**
   - The answer is capped at `max_tokens: 8000`, at effort `low`.
   - The input is bounded by the photo. The browser shrinks it to at most 2000 px on the
@@ -132,7 +134,9 @@ Until December 1 the app called no model. **Add from photo** sends each photo to
   browser aborts the request.
 - **Spending limit:** Nikita sets a monthly limit in Anthropic's console before the link
   is shared, as the handout asks.
-- **Cost:** about 4 to 8 cents a photo (an estimate), so at most about $4 a person a day.
+- **Cost:** a typical read should cost about 4 to 8 cents (an estimate). The worst case,
+  with the whole token cap used, is about 19 cents, so at most about $9.50 a person a day.
+  The spending limit caps the total.
 - **The key:**
   - `ANTHROPIC_API_KEY` is read only by the server (`app/api/photo-read/reader.ts`) and
     has no `NEXT_PUBLIC_` prefix, so it's never in the browser's code.
@@ -208,6 +212,37 @@ the `/security-review` method: find likely issues, then keep only those it was a
 
 It found no path where one person could read or change another's data, and no new way
 to inject script.
+
+**Add from photo, December 1.** Another fresh agent reviewed the new code
+(`dd17d42..55f8c3d`) the same way. It checked these threats deliberately:
+- reaching the model while signed out, from another site, or without being counted
+- saving into someone else's place, or saving data the server doesn't check
+- the model's answer, or text in a photo, doing anything beyond a bad list of finds
+- the key reaching the browser or the logs
+- the test-only switch
+- `photo_reads`' grants and policies
+- how much one person could make it cost
+
+**Result: one finding, fixed.**
+- **The finding:** the daily limit could be raced. The first version counted a person's
+  reads and then recorded the new one, in two steps. A script sending hundreds of requests
+  at once, with that person's own session, could have every one count below 50 before any
+  was recorded, and each would call the model.
+- **The fix:** the route now records first, then counts, so each request sees the others
+  (section 4).
+
+The reviewer set aside these at low confidence:
+- one person using many accounts: each gets 50, and the spending limit caps the total
+- a request with no `Content-Length`: Vercel caps request bodies at 4.5 MB anyway
+- text in a photo steering the model: it has no tools, the answer is checked twice, and
+  only the uploader sees it
+- a fallback model run after a refusal, which bills one extra run for that read
+- snippets of a photo's description in error logs, which never include the key
+
+A separate code review the same day found two bugs a person could hit, both fixed with a
+test that failed first:
+- Changing "Add to" undid what had been unticked and counted.
+- A save whose request failed left the dialog stuck on "Adding…".
 
 ## Found and fixed during v2
 

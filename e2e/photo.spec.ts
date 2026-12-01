@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addItem, addPlace, jpegBuffer, signedInPage } from "./helpers";
+import { addItem, addPlace, jpegBuffer, placeTab, signedInPage } from "./helpers";
 
 // "Add from photo", locally only: the server's fake reader answers by file
 // name ("desk.jpg" gives five finds) and allows 3 reads per person per run.
@@ -22,10 +22,12 @@ function dialog(page: Page) {
   return page.getByRole("dialog", { name: "From your photo" });
 }
 
-test("finds five things, untick one, change How many, add them", async ({ browser }) => {
+test("finds five things, untick one, change How many, pick the place, add them", async ({ browser }) => {
   const page = await signedInPage(browser, "A");
-  const place = placeName("Photo desk");
+  const place = placeName("Photo drawer");
   await addPlace(page, place);
+  const here = placeName("Photo desk");
+  await addPlace(page, here);
   await pickPhoto(page, "Add from photo", "desk.jpg");
 
   const found = dialog(page);
@@ -37,9 +39,15 @@ test("finds five things, untick one, change How many, add them", async ({ browse
   await found.getByRole("checkbox", { name: "Add Blackwing 602" }).uncheck();
   await found.getByRole("button", { name: "One more Pilot G2 0.7 Black" }).click();
   await expect(found.getByLabel("How many Pilot G2 0.7 Black")).toHaveValue("3");
+  // Picking the place last keeps what was unticked and counted.
+  await found.getByLabel("Add to").selectOption({ label: place });
+  await expect(found.getByRole("checkbox", { name: "Add Blackwing 602" })).not.toBeChecked();
+  await expect(found.getByRole("checkbox", { name: "Add Blue pen" })).not.toBeChecked();
+  await expect(found.getByLabel("How many Pilot G2 0.7 Black")).toHaveValue("3");
   await found.getByRole("button", { name: `Add 3 to ${place}` }).click();
 
   await expect(found).toBeHidden();
+  await expect(placeTab(page, place)).toHaveAttribute("aria-selected", "true");
   const list = page.getByRole("region", { name: `Items in ${place}` });
   for (const name of ["Mnemosyne A5 Spiral", "Pilot G2 0.7 Black", "Stabilo Boss Original Yellow"]) {
     await expect(list.locator("[data-item-id]", { hasText: name })).toHaveCount(1);
@@ -48,9 +56,10 @@ test("finds five things, untick one, change How many, add them", async ({ browse
   await expect(list.locator("[data-item-id]", { hasText: "Pilot G2 0.7 Black" })).toContainText("×3");
 });
 
-test("Like one here starts unticked", async ({ browser }) => {
+test("Like one here starts unticked, and a save that fails can be tried again", async ({ browser }) => {
   const page = await signedInPage(browser, "A");
-  await addPlace(page, placeName("Photo shelf"));
+  const place = placeName("Photo shelf");
+  await addPlace(page, place);
   await addItem(page, "Mnemosyne");
   await pickPhoto(page, "Add from photo", "desk.jpg");
 
@@ -59,6 +68,15 @@ test("Like one here starts unticked", async ({ browser }) => {
   const row = found.locator("li", { hasText: "Mnemosyne A5 Spiral" });
   await expect(row.getByText("Like one here: Mnemosyne", { exact: true })).toBeVisible();
   await expect(found.getByRole("checkbox", { name: "Add Mnemosyne A5 Spiral" })).not.toBeChecked();
+
+  // The save's request never arrives, as when the network drops or a deploy
+  // replaces the action.
+  await page.route("**/*", (route) =>
+    route.request().headers()["next-action"] ? route.abort() : route.continue(),
+  );
+  await found.getByRole("button", { name: `Add 3 to ${place}` }).click();
+  await expect(found.getByText("Couldn't save. Try again.")).toBeVisible();
+  await expect(found.getByRole("button", { name: `Add 3 to ${place}` })).toBeEnabled();
 });
 
 test("on a phone the footer is in view, and double-pressing Add saves once", async ({ browser }) => {

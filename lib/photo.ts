@@ -142,8 +142,10 @@ export function sameOrigin(origin: string | null, host: string | null): boolean 
   }
 }
 
-export function limitReached(count: number, limit: number): boolean {
-  return count >= limit;
+// The read is recorded before it's counted, so reads sent at the same moment
+// each see the others, and countWithThisRead always includes this one.
+export function readAllowed(countWithThisRead: number, limit: number): boolean {
+  return countWithThisRead <= limit;
 }
 
 // The server's check of the finds the browser sends back to save.

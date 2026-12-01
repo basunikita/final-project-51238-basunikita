@@ -6,10 +6,10 @@ import {
   cleanFinds,
   fakeFinds,
   likeOneHere,
-  limitReached,
   PHOTO_DAILY_LIMIT,
   PHOTO_MAX_FINDS,
   photoAnswerSchema,
+  readAllowed,
   sameOrigin,
 } from "../lib/photo.ts";
 
@@ -98,10 +98,13 @@ test("sameOrigin accepts only the app's own host", () => {
   assert.equal(sameOrigin("not a url", "localhost:3100"), false);
 });
 
-test("the limit is reached at 50 reads", () => {
+// The read is recorded before counting, so reads sent at the same moment each
+// see the others: the count always includes this read.
+test("a read is allowed while the count, including itself, is at most 50", () => {
   assert.equal(PHOTO_DAILY_LIMIT, 50);
-  assert.equal(limitReached(49, PHOTO_DAILY_LIMIT), false);
-  assert.equal(limitReached(50, PHOTO_DAILY_LIMIT), true);
+  assert.equal(readAllowed(1, PHOTO_DAILY_LIMIT), true);
+  assert.equal(readAllowed(50, PHOTO_DAILY_LIMIT), true);
+  assert.equal(readAllowed(51, PHOTO_DAILY_LIMIT), false);
 });
 
 test("checkFindDrafts refuses a tampered save and passes a good one through as unused items", () => {

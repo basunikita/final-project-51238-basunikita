@@ -9,6 +9,7 @@ import {
   type Place,
   QUANTITY_MAX,
   QUANTITY_PROBLEM,
+  SAVE_FAILED,
   SESSION_ENDED,
 } from "@/lib/inventory";
 import {
@@ -170,9 +171,16 @@ export function PhotoButton({
     setStep((current) => (current?.name === "found" ? { name: "found", rows: change(current.rows) } : current));
   }
 
+  // Keeps what the person unticked, ticked and counted. Only a row that now
+  // looks like something in the new place is unticked.
   function changeDestination(next: number) {
+    const before = destination;
     setDestination(next);
-    changeRows((rows) => rowsFor(rows.map((row) => row.find), items, next));
+    changeRows((current) =>
+      current.map((row) =>
+        likeOneHere(row.find, items, next) && !likeOneHere(row.find, items, before) ? { ...row, ticked: false } : row,
+      ),
+    );
   }
 
   const rows = step?.name === "found" ? step.rows : [];
@@ -191,9 +199,17 @@ export function PhotoButton({
       details: row.find.details,
       quantity: Number(row.quantity),
     }));
-    const result = await addItems(destination, drafts);
-    saving.current = false;
-    setIsSaving(false);
+    // The action itself can fail, as when the network drops or a deploy
+    // replaces it; then the person can press Add again.
+    let result: Awaited<ReturnType<typeof addItems>>;
+    try {
+      result = await addItems(destination, drafts);
+    } catch {
+      result = { ok: false, message: SAVE_FAILED };
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
+    }
     if (!result.ok) {
       setSaveProblem(result.message);
       return;

@@ -183,7 +183,8 @@ These would make it a failure even if it works:
   - A read is recorded before the model is called, so failed reads count too.
   - Two reads at the same moment could both get through at 49. That's acceptable, because the
     spending limit is the backstop.
-- **Cost:** about 4 to 8 cents a photo, by my estimate. That's at most about $4 a person a day.
+- **Cost:** about 4 to 8 cents for a typical photo, by my estimate. The worst case, with the
+  whole token cap used, is about 19 cents, or about $9.50 a person a day.
 - **The photo isn't kept.** It goes to Anthropic for that one request, and the app stores nothing.
 
 ### Keeping the demo safe
